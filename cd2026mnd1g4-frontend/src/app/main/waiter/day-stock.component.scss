@@ -1,0 +1,192 @@
+:host {
+  display: inline-block;
+}
+
+.day-stock-widget {
+  position: relative;
+}
+
+.day-stock-selection-button {
+  min-width: 100%;
+  margin-top: 1rem;
+}
+
+.day-stock-header-button {
+  min-height: 40px;
+  padding: 0.45rem 0.8rem;
+}
+
+.day-stock-warning,
+.day-stock-confirmed {
+  margin: 0.5rem 0 0;
+  font-weight: 700;
+}
+
+.day-stock-warning,
+.day-stock-error {
+  color: var(--waiter-danger);
+}
+
+.day-stock-confirmed {
+  color: var(--waiter-success);
+}
+
+.day-stock-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 55%);
+}
+
+.day-stock-modal {
+  width: min(680px, 100%);
+  max-height: min(90vh, 900px);
+  overflow: auto;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border-radius: 1rem;
+  background: var(--waiter-surface);
+  color: var(--waiter-text);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 25%);
+}
+
+.day-stock-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.day-stock-modal-header h2,
+.day-stock-row h3,
+.day-stock-history-record h3 {
+  margin: 0;
+}
+
+.day-stock-close {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--waiter-border);
+  border-radius: 0.6rem;
+  background: #fff;
+  color: var(--waiter-text);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.day-stock-list {
+  display: grid;
+}
+
+.day-stock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--waiter-border);
+}
+
+.day-stock-row h3 {
+  font-size: 1rem;
+}
+
+.day-stock-empty {
+  margin: 0.2rem 0 0;
+  color: var(--waiter-muted);
+}
+
+.day-stock-quantity {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.day-stock-quantity button {
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--waiter-border);
+  border-radius: 0.7rem;
+  background: #fff;
+  color: var(--waiter-text);
+  font-size: 1.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.day-stock-quantity button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.day-stock-quantity span {
+  min-width: 2rem;
+  text-align: center;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.day-stock-waiter-label {
+  display: block;
+  margin: 1rem 0 0.4rem;
+  font-weight: 700;
+}
+
+.day-stock-modal select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--waiter-border);
+  border-radius: 0.6rem;
+  color: var(--waiter-text);
+  font: inherit;
+}
+
+.day-stock-confirm-button {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+.day-stock-history-toggle {
+  display: block;
+  margin: 1rem auto 0;
+  padding: 0.4rem;
+  border: 0;
+  background: transparent;
+  color: var(--waiter-accent);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.day-stock-history {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--waiter-border);
+}
+
+.day-stock-history-record {
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--waiter-border);
+}
+
+.day-stock-history-record h3 {
+  font-size: 0.95rem;
+}
+
+.day-stock-history-record ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.2rem 1rem;
+  padding-left: 1.25rem;
+  color: var(--waiter-muted);
+  font-size: 0.9rem;
+}
+
+.day-stock-error {
+  margin: 0.65rem 0 0;
+}

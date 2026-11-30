@@ -19,6 +19,7 @@
           Cambiar cliente
         </button>
       }
+      <app-day-stock (stockConfirmed)="refreshBakeryStock()" />
     </header>
 
     @if (isLoading) {
@@ -88,11 +89,18 @@
               <div>
                 <h3>{{ product.name }}</h3>
                 <p>{{ formatPrice(product.unitPriceCents) }}</p>
+                @if (product.category === 'pastry') {
+                  <p
+                    class="waiter-stock-availability"
+                    [class.waiter-stock-low]="stockFor(product.id) === 1"
+                    [class.waiter-stock-empty]="stockFor(product.id) === 0"
+                  >{{ stockLabel(product) }}</p>
+                }
               </div>
               <div class="waiter-quantity-control" [attr.aria-label]="'Cantidad de ' + product.name">
                 <button type="button" [disabled]="!!receipt || quantityFor(product.id) === 0" (click)="changeQuantity(product, -1)">−</button>
                 <span aria-live="polite">{{ quantityFor(product.id) }}</span>
-                <button type="button" [disabled]="!!receipt" (click)="changeQuantity(product, 1)">+</button>
+                <button type="button" [disabled]="!!receipt || (product.category === 'pastry' && quantityFor(product.id) >= stockFor(product.id))" (click)="changeQuantity(product, 1)">+</button>
               </div>
             </article>
           }

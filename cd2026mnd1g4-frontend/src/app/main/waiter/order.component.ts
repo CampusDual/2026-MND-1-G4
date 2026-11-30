@@ -13,6 +13,7 @@ import {
   Reward,
   Waiter
 } from './models/waiter.models';
+import { DayStockComponent } from './day-stock.component';
 import { WaiterDataService } from './waiter-data.service';
 import { WaiterSessionService } from './waiter-session.service';
 
@@ -20,7 +21,7 @@ import { WaiterSessionService } from './waiter-session.service';
 @Component({
   selector: 'app-waiter-order',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, DayStockComponent],
   templateUrl: './order.component.html',
   styleUrl: './order.component.scss'
 })
@@ -41,6 +42,7 @@ export class OrderComponent implements OnInit {
   selectedPromotionId: string | null = null;
   selectedRewardId: string | null = null;
   quantities: Record<string, number> = {};
+  stockByProductId: Record<string, number> = {};
   errorMessage: string = '';
   printMessage: string = '';
   retryMessage: string = '';
@@ -73,6 +75,7 @@ export class OrderComponent implements OnInit {
         this.products = data.products;
         this.promotions = data.promotions;
         this.rewards = data.rewards;
+        this.refreshBakeryStock();
         this.isLoading = false;
       },
       error: () => {
@@ -98,11 +101,37 @@ export class OrderComponent implements OnInit {
     return this.quantities[productId] ?? 0;
   }
 
+  stockFor(productId: string): number {
+    return this.stockByProductId[productId] ?? 0;
+  }
+
+  stockLabel(product: Product): string {
+    const stock: number = this.stockFor(product.id);
+    if (stock === 0) {
+      return 'Agotado';
+    }
+    return stock === 1 ? 'Queda 1' : `Quedan ${stock}`;
+  }
+
+  refreshBakeryStock(): void {
+    this.stockByProductId = {};
+    for (const item of this.dataService.getBakeryStock()) {
+      this.stockByProductId[item.productId] = item.quantity;
+      this.quantities[item.productId] = Math.min(
+        this.quantityFor(item.productId),
+        item.quantity
+      );
+    }
+  }
+
   changeQuantity(product: Product, change: number): void {
     if (this.receipt) {
       return;
     }
-    this.quantities[product.id] = Math.max(0, this.quantityFor(product.id) + change);
+    const requestedQuantity: number = Math.max(0, this.quantityFor(product.id) + change);
+    this.quantities[product.id] = product.category === 'pastry'
+      ? Math.min(this.stockFor(product.id), requestedQuantity)
+      : requestedQuantity;
     if (
       this.selectedRewardId &&
       this.quantityFor(this.rewardProductId(this.selectedRewardId)) === 0
@@ -126,10 +155,17 @@ export class OrderComponent implements OnInit {
       this.selectedRewardId = null;
       return;
     }
-    this.selectedRewardId = reward.id;
     const rewardProduct: Product | undefined = this.products.find(
       (product: Product) => product.id === reward.productId
     );
+    if (
+      rewardProduct?.category === 'pastry'
+      && this.quantityFor(rewardProduct.id) === 0
+      && this.stockFor(rewardProduct.id) === 0
+    ) {
+      return;
+    }
+    this.selectedRewardId = reward.id;
     if (rewardProduct && this.quantityFor(reward.productId) === 0) {
       this.quantities[reward.productId] = 1;
     }

@@ -1,7 +1,10 @@
 <main class="waiter-page">
   <section class="waiter-card waiter-register-card">
-    <p class="waiter-eyebrow">Nuevo cliente</p>
-    <h1>Dar de alta</h1>
+    <header>
+      <p class="waiter-eyebrow">Nuevo cliente</p>
+      <h1>Dar de alta</h1>
+      <app-day-stock />
+    </header>
 
     <form class="waiter-form" [formGroup]="customerForm" (ngSubmit)="saveCustomer()" novalidate>
       <label for="fullName">Nombre completo <span aria-hidden="true">*</span></label>

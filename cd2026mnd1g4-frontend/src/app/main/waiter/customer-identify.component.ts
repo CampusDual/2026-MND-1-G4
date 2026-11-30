@@ -3,6 +3,7 @@ import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Customer, Waiter } from './models/waiter.models';
+import { DayStockComponent } from './day-stock.component';
 import { WaiterDataService } from './waiter-data.service';
 import { WaiterSessionService } from './waiter-session.service';
 
@@ -10,7 +11,7 @@ import { WaiterSessionService } from './waiter-session.service';
 @Component({
   selector: 'app-customer-identify',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DayStockComponent],
   templateUrl: './customer-identify.component.html',
   styleUrl: './customer-identify.component.scss'
 })

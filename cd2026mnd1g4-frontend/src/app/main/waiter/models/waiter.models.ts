@@ -36,6 +36,20 @@ export interface Product {
   unitPriceCents: number;
 }
 
+export interface BakeryStockItem {
+  productId: string;
+  productName: string;
+  quantity: number;
+}
+
+export interface BakeryStockConfirmation {
+  id: string;
+  confirmedAt: string;
+  waiterId: string;
+  waiterName: string;
+  quantities: Record<string, number>;
+}
+
 export type Promotion =
   | {
       id: string;

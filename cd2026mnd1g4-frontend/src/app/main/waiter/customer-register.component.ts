@@ -3,6 +3,7 @@ import { Component } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Customer } from './models/waiter.models';
+import { DayStockComponent } from './day-stock.component';
 import { WaiterDataService } from './waiter-data.service';
 import { WaiterSessionService } from './waiter-session.service';
 
@@ -10,7 +11,7 @@ import { WaiterSessionService } from './waiter-session.service';
 @Component({
   selector: 'app-customer-register',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, DayStockComponent],
   templateUrl: './customer-register.component.html',
   styleUrl: './customer-register.component.scss'
 })

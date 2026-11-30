@@ -1,6 +1,8 @@
 import { Injectable } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
 import {
+  BakeryStockConfirmation,
+  BakeryStockItem,
   Customer,
   CustomerRegistration,
   OrderDiscountLine,
@@ -63,8 +65,22 @@ export class WaiterDataService {
       category: 'pastry',
       unitPriceCents: 180
     },
+    { id: 'pastry-madeleine', name: 'Magdalena', category: 'pastry', unitPriceCents: 120 },
+    { id: 'pastry-chocolate-muffin', name: 'Muffin de chocolate', category: 'pastry', unitPriceCents: 220 },
+    { id: 'pastry-homemade-sponge', name: 'Bizcocho casero', category: 'pastry', unitPriceCents: 200 },
+    { id: 'pastry-grandmother-cake', name: 'Tarta de la abuela', category: 'pastry', unitPriceCents: 320 },
     { id: 'food-tomato-toast', name: 'Tostada con tomate', category: 'food', unitPriceCents: 250 }
   ];
+
+  private readonly pastryStockQuantities: Record<string, number> = {
+    'pastry-croissant': 6,
+    'pastry-chocolate-napolitana': 4,
+    'pastry-madeleine': 5,
+    'pastry-chocolate-muffin': 3,
+    'pastry-homemade-sponge': 2,
+    'pastry-grandmother-cake': 2
+  };
+  private readonly bakeryStockConfirmations: BakeryStockConfirmation[] = [];
 
   private readonly promotions: Promotion[] = [
     {
@@ -100,8 +116,93 @@ export class WaiterDataService {
   private nextCustomerNumber: number = 3;
   private nextOrderNumber: number = 1;
 
+  constructor() {
+    const yesterday: Date = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    yesterday.setHours(9, 0, 0, 0);
+    this.bakeryStockConfirmations.push({
+      id: 'bakery-stock-example',
+      confirmedAt: yesterday.toISOString(),
+      waiterId: 'waiter-andres',
+      waiterName: 'Andrés',
+      quantities: { ...this.pastryStockQuantities }
+    });
+  }
+
   listWaiters(): Observable<Waiter[]> {
     return of(this.waiters.map((waiter: Waiter) => ({ ...waiter })));
+  }
+
+  getBakeryStock(): BakeryStockItem[] {
+    return this.products
+      .filter((product: Product) => product.category === 'pastry')
+      .map((product: Product) => ({
+        productId: product.id,
+        productName: product.name,
+        quantity: this.pastryStockQuantities[product.id]
+      }));
+  }
+
+  getBakeryStockConfirmations(): BakeryStockConfirmation[] {
+    return this.bakeryStockConfirmations.map((confirmation: BakeryStockConfirmation) => ({
+      ...confirmation,
+      quantities: { ...confirmation.quantities }
+    }));
+  }
+
+  getTodayBakeryStockConfirmation(): BakeryStockConfirmation | null {
+    const today: string = this.localDateKey(new Date());
+    return this.bakeryStockConfirmations.find(
+      (confirmation: BakeryStockConfirmation) =>
+        this.localDateKey(new Date(confirmation.confirmedAt)) === today
+    ) ?? null;
+  }
+
+  confirmBakeryStock(
+    waiterId: string,
+    quantities: Record<string, number>
+  ): BakeryStockConfirmation {
+    const waiter: Waiter | undefined = this.waiters.find(
+      (candidate: Waiter) => candidate.id === waiterId
+    );
+    if (!waiter) {
+      throw new Error('Selecciona un camarero válido para confirmar la vitrina.');
+    }
+
+    const pastryProducts: Product[] = this.products.filter(
+      (product: Product) => product.category === 'pastry'
+    );
+    const updatedQuantities: Record<string, number> = {};
+    for (const product of pastryProducts) {
+      const quantity: number | undefined = quantities[product.id];
+      if (quantity === undefined || !Number.isInteger(quantity) || quantity < 0) {
+        throw new Error('Revisa las cantidades de la vitrina.');
+      }
+      updatedQuantities[product.id] = quantity;
+    }
+
+    for (const productId of Object.keys(quantities)) {
+      if (!pastryProducts.some((product: Product) => product.id === productId)) {
+        throw new Error('La vitrina contiene un producto no válido.');
+      }
+    }
+
+    for (const product of pastryProducts) {
+      this.pastryStockQuantities[product.id] = updatedQuantities[product.id];
+    }
+
+    const confirmation: BakeryStockConfirmation = {
+      id: `bakery-stock-${Date.now()}-${this.bakeryStockConfirmations.length}`,
+      confirmedAt: new Date().toISOString(),
+      waiterId: waiter.id,
+      waiterName: waiter.name,
+      quantities: updatedQuantities
+    };
+    this.bakeryStockConfirmations.unshift(confirmation);
+    return {
+      ...confirmation,
+      quantities: { ...confirmation.quantities }
+    };
   }
 
   getNextFreeNfcCode(): string | null {
@@ -310,6 +411,14 @@ export class WaiterDataService {
     if (new Set(request.items.map((item: OrderLineInput) => item.productId)).size !== request.items.length) {
       return throwError(() => new Error('El pedido contiene productos repetidos en distintas líneas.'));
     }
+    for (const item of request.items) {
+      const product: Product | undefined = this.products.find(
+        (candidate: Product) => candidate.id === item.productId
+      );
+      if (product?.category === 'pastry' && item.quantity > this.pastryStockQuantities[product.id]) {
+        return throwError(() => new Error(`No quedan suficientes unidades de ${product.name}.`));
+      }
+    }
     const waiter: Waiter | undefined = this.waiters.find(
       (candidate: Waiter) => candidate.id === request.waiterId
     );
@@ -342,6 +451,14 @@ export class WaiterDataService {
       return throwError(() => error instanceof Error
         ? error
         : new Error('No se ha podido calcular el pedido.'));
+    }
+    for (const item of request.items) {
+      const product: Product | undefined = this.products.find(
+        (candidate: Product) => candidate.id === item.productId
+      );
+      if (product?.category === 'pastry') {
+        this.pastryStockQuantities[product.id] -= item.quantity;
+      }
     }
     if (customer) {
       customer.points = quote.customerPointsAfterOrder ?? customer.points;
@@ -428,6 +545,13 @@ export class WaiterDataService {
 
   private normalizePhone(phone: string): string {
     return phone.replace(/\D/g, '');
+  }
+
+  private localDateKey(date: Date): string {
+    const year: number = date.getFullYear();
+    const month: string = String(date.getMonth() + 1).padStart(2, '0');
+    const day: string = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   private copyCustomer(customer: Customer | null): Customer | null {

@@ -97,6 +97,19 @@
   color: var(--waiter-muted);
 }
 
+.waiter-product-row .waiter-stock-availability {
+  margin-top: 0.4rem;
+  font-weight: 700;
+}
+
+.waiter-product-row .waiter-stock-low {
+  color: #b35a00;
+}
+
+.waiter-product-row .waiter-stock-empty {
+  color: #777;
+}
+
 .waiter-quantity-control {
   display: flex;
   align-items: center;
