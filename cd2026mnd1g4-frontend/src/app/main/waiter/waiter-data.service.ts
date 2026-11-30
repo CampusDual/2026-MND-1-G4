@@ -104,6 +104,18 @@ export class WaiterDataService {
     return of(this.waiters.map((waiter: Waiter) => ({ ...waiter })));
   }
 
+  getNextFreeNfcCode(): string | null {
+    for (let codeNumber: number = 1; codeNumber <= 20; codeNumber++) {
+      const code: string = `NFC-${String(codeNumber).padStart(4, '0')}`;
+      if (!this.customers.some(
+        (customer: Customer) => customer.keyTagCode?.toUpperCase() === code
+      )) {
+        return code;
+      }
+    }
+    return null;
+  }
+
   findCustomerByKeyTag(code: string): Observable<Customer | null> {
     const normalizedCode: string = code.trim().toUpperCase();
     if (!normalizedCode) {
@@ -129,8 +141,8 @@ export class WaiterDataService {
     const phone: string = this.normalizePhone(request.phone);
     const keyTagCode: string | null = request.keyTagCode?.trim().toUpperCase() || null;
 
-    if (!fullName || phone.length < 6 || !request.acceptsDataProtection) {
-      return throwError(() => new Error('Revisa los campos obligatorios y el consentimiento RGPD.'));
+    if (!fullName || phone.length < 6) {
+      return throwError(() => new Error('Revisa los campos obligatorios.'));
     }
     if (this.customers.some((customer: Customer) => this.normalizePhone(customer.phone) === phone)) {
       return throwError(() => new Error('Ya existe un cliente con ese teléfono.'));

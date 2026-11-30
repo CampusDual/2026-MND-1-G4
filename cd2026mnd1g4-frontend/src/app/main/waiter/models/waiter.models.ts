@@ -25,7 +25,6 @@ export interface CustomerRegistration {
   phone: string;
   email: string | null;
   keyTagCode: string | null;
-  acceptsDataProtection: boolean;
 }
 
 export type ProductCategory = 'coffee' | 'drink' | 'pastry' | 'food';

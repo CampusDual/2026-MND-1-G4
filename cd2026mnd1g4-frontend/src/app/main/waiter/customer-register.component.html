@@ -24,14 +24,9 @@
 
       <label for="newKeyTagCode">Código de llavero</label>
       <input id="newKeyTagCode" type="text" formControlName="keyTagCode" autocomplete="off" />
-
-      <label class="waiter-checkbox-label">
-        <input type="checkbox" formControlName="acceptsDataProtection" />
-        Acepta la protección de datos (RGPD) <span aria-hidden="true">*</span>
-      </label>
-      @if (customerForm.controls.acceptsDataProtection.touched && customerForm.controls.acceptsDataProtection.invalid) {
-        <small class="waiter-field-error">El consentimiento es obligatorio para el alta.</small>
-      }
+      <button class="waiter-button waiter-button-secondary" type="button" (click)="generateKeyTagCode()">
+        Generar código
+      </button>
 
       @if (errorMessage) {
         <p class="waiter-message waiter-message-error" role="alert">{{ errorMessage }}</p>

@@ -6,7 +6,7 @@ import { Customer } from './models/waiter.models';
 import { WaiterDataService } from './waiter-data.service';
 import { WaiterSessionService } from './waiter-session.service';
 
-/** Registra un cliente nuevo con consentimiento de protección de datos obligatorio. */
+/** Registra un cliente nuevo. */
 @Component({
   selector: 'app-customer-register',
   standalone: true,
@@ -35,8 +35,7 @@ export class CustomerRegisterComponent {
       fullName: ['', [Validators.required, Validators.maxLength(120)]],
       phone: ['', [Validators.required, Validators.pattern(/^[0-9+()\s-]{6,20}$/)]],
       email: ['', [Validators.email, Validators.maxLength(160)]],
-      keyTagCode: [tagCode, [Validators.maxLength(80)]],
-      acceptsDataProtection: [false, [Validators.requiredTrue]]
+      keyTagCode: [tagCode, [Validators.maxLength(80)]]
     });
   }
 
@@ -53,8 +52,7 @@ export class CustomerRegisterComponent {
       fullName: formValue.fullName,
       phone: formValue.phone,
       email: formValue.email,
-      keyTagCode: formValue.keyTagCode,
-      acceptsDataProtection: formValue.acceptsDataProtection
+      keyTagCode: formValue.keyTagCode
     }).subscribe({
       next: (customer: Customer) => {
         this.sessionService.setCustomer(customer);
@@ -65,6 +63,17 @@ export class CustomerRegisterComponent {
         this.isSaving = false;
       }
     });
+  }
+
+  generateKeyTagCode(): void {
+    const code: string | null = this.dataService.getNextFreeNfcCode();
+    if (!code) {
+      this.errorMessage = 'No quedan llaveros disponibles';
+      return;
+    }
+
+    this.customerForm.controls.keyTagCode.setValue(code);
+    this.errorMessage = '';
   }
 
   cancel(): void {
