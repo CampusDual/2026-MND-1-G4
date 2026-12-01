@@ -5,6 +5,7 @@ import {
   BakeryStockItem,
   Customer,
   CustomerRegistration,
+  FloorLocation,
   OrderDiscountLine,
   OrderLineInput,
   OrderQuote,
@@ -15,7 +16,8 @@ import {
   Promotion,
   Reward,
   Store,
-  Waiter
+  Waiter,
+  WaiterLocation
 } from './models/waiter.models';
 
 /** Proporciona datos y operaciones simuladas sustituibles por el servicio HTTP real. */
@@ -31,6 +33,32 @@ export class WaiterDataService {
     { id: 'store-main', posAvailable: true },
     { id: 'store-outage', posAvailable: false }
   ];
+
+  private readonly floorLocations: FloorLocation[] = [
+    { id: 'table-1', label: 'Mesa 1', kind: 'table', x: 14, y: 22, shape: 'round', seats: 2 },
+    { id: 'table-2', label: 'Mesa 2', kind: 'table', x: 34, y: 22, shape: 'round', seats: 2 },
+    { id: 'table-3', label: 'Mesa 3', kind: 'table', x: 54, y: 22, shape: 'round', seats: 2 },
+    { id: 'table-4', label: 'Mesa 4', kind: 'table', x: 14, y: 50, shape: 'round', seats: 2 },
+    { id: 'table-5', label: 'Mesa 5', kind: 'table', x: 34, y: 50, shape: 'round', seats: 2 },
+    { id: 'table-6', label: 'Mesa 6', kind: 'table', x: 54, y: 50, shape: 'round', seats: 2 },
+    { id: 'table-7', label: 'Mesa 7', kind: 'table', x: 14, y: 78, shape: 'round', seats: 2 },
+    { id: 'table-8', label: 'Mesa 8', kind: 'table', x: 34, y: 78, shape: 'round', seats: 2 },
+    { id: 'table-9', label: 'Mesa 9', kind: 'table', x: 54, y: 78, shape: 'round', seats: 2 },
+    { id: 'table-10', label: 'Mesa 10', kind: 'table', x: 70, y: 22, shape: 'square', seats: 4 },
+    { id: 'table-11', label: 'Mesa 11', kind: 'table', x: 70, y: 50, shape: 'square', seats: 4 },
+    { id: 'table-12', label: 'Mesa 12', kind: 'table', x: 70, y: 78, shape: 'square', seats: 4 },
+    { id: 'bar-b1', label: 'Barra B1', kind: 'bar', x: 84, y: 16, shape: 'stool', seats: 1 },
+    { id: 'bar-b2', label: 'Barra B2', kind: 'bar', x: 84, y: 29, shape: 'stool', seats: 1 },
+    { id: 'bar-b3', label: 'Barra B3', kind: 'bar', x: 84, y: 42, shape: 'stool', seats: 1 },
+    { id: 'bar-b4', label: 'Barra B4', kind: 'bar', x: 84, y: 55, shape: 'stool', seats: 1 },
+    { id: 'bar-b5', label: 'Barra B5', kind: 'bar', x: 84, y: 68, shape: 'stool', seats: 1 },
+    { id: 'bar-b6', label: 'Barra B6', kind: 'bar', x: 84, y: 81, shape: 'stool', seats: 1 }
+  ];
+  private readonly takeawayLocation: WaiterLocation = {
+    id: 'takeaway',
+    label: 'Para llevar',
+    kind: 'takeaway'
+  };
 
   private readonly customers: Customer[] = [
     {
@@ -131,6 +159,14 @@ export class WaiterDataService {
 
   listWaiters(): Observable<Waiter[]> {
     return of(this.waiters.map((waiter: Waiter) => ({ ...waiter })));
+  }
+
+  getLocations(): FloorLocation[] {
+    return this.floorLocations.map((location: FloorLocation) => ({ ...location }));
+  }
+
+  getTakeawayLocation(): WaiterLocation {
+    return { ...this.takeawayLocation };
   }
 
   getBakeryStock(): BakeryStockItem[] {
@@ -401,6 +437,13 @@ export class WaiterDataService {
     if (!request.waiterId || request.items.length === 0) {
       return throwError(() => new Error('Selecciona al menos un producto antes de enviar el pedido.'));
     }
+    if (!request.location) {
+      return throwError(() => new Error('Selecciona una ubicación válida antes de enviar el pedido.'));
+    }
+    const location: WaiterLocation | undefined = this.resolveLocation(request.location);
+    if (!location) {
+      return throwError(() => new Error('Selecciona una ubicación válida antes de enviar el pedido.'));
+    }
     if (request.items.some((item) =>
       !this.products.some((product: Product) => product.id === item.productId)
       || !Number.isInteger(item.quantity)
@@ -467,6 +510,7 @@ export class WaiterDataService {
     const receipt: OrderReceipt = {
       id: `order-${this.nextOrderNumber++}`,
       waiterId: waiter.id,
+      location: { ...location },
       quote,
       totalCents: quote.totalCents,
       pointsEarned: quote.pointsEarned,
@@ -492,7 +536,11 @@ export class WaiterDataService {
       return throwError(() => new Error('No se encuentra el local para reintentar el envío.'));
     }
     receipt.status = store.posAvailable ? 'sent' : 'posUnavailable';
-    return of({ ...receipt, quote: this.copyQuote(receipt.quote) });
+    return of({
+      ...receipt,
+      location: { ...receipt.location },
+      quote: this.copyQuote(receipt.quote)
+    });
   }
 
   printTicket(receiptId: string): Observable<void> {
@@ -510,6 +558,16 @@ export class WaiterDataService {
     )) {
       throw new Error('El pedido contiene productos o cantidades no válidas.');
     }
+
+  }
+
+  private resolveLocation(location: WaiterLocation): WaiterLocation | undefined {
+    if (location.kind === 'takeaway') {
+      return location.id === this.takeawayLocation.id ? this.takeawayLocation : undefined;
+    }
+    return this.floorLocations.find(
+      (candidate: FloorLocation) => candidate.id === location.id && candidate.kind === location.kind
+    );
   }
 
   private calculateProductPromotionDiscount(

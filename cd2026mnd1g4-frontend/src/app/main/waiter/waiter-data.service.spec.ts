@@ -14,15 +14,25 @@ describe('WaiterDataService', () => {
   });
 
   describe('CustomerIdentifyComponent', () => {
-    it('shows customer registration as the first action after waiter selection', async () => {
+    it('shows customer registration first after selecting a location', async () => {
       await TestBed.configureTestingModule({
         imports: [CustomerIdentifyComponent],
         providers: [provideRouter([])]
       }).compileComponents();
-      TestBed.inject(WaiterSessionService).startFor({
+      const sessionService: WaiterSessionService = TestBed.inject(WaiterSessionService);
+      sessionService.startFor({
         id: 'waiter-lucia',
         name: 'Lucía',
         storeId: 'store-main'
+      });
+      sessionService.setLocation({
+        id: 'table-5',
+        label: 'Mesa 5',
+        kind: 'table',
+        x: 34,
+        y: 50,
+        shape: 'round',
+        seats: 2
       });
 
       const fixture = TestBed.createComponent(CustomerIdentifyComponent);
@@ -102,6 +112,15 @@ describe('WaiterDataService', () => {
     const customer: Customer = await findCustomer('NFC-0001');
     const request: OrderSubmission = {
       waiterId: 'waiter-marta',
+      location: {
+        id: 'bar-b3',
+        label: 'Barra B3',
+        kind: 'bar',
+        x: 84,
+        y: 42,
+        shape: 'stool',
+        seats: 1
+      },
       customerId: customer.id,
       items: [
         { productId: 'pastry-croissant', quantity: 2 },

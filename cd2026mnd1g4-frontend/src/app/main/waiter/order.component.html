@@ -4,12 +4,13 @@
       <div>
         <p class="waiter-eyebrow">Pedido</p>
         <h1>{{ customer ? customer.fullName : 'Pedido sin identificar' }}</h1>
-        <p>
-          Atiende: <strong>{{ waiter?.name }}</strong>
-          @if (customer) {
-            <span> · {{ customer.points }} puntos</span>
-          }
+        <p class="waiter-attendance-line">
+          Atiende: <strong>{{ waiter?.name }}</strong> · <strong>{{ location?.label }}</strong>
+          <a class="waiter-location-link" routerLink="/main/waiter/location">cambiar</a>
         </p>
+        @if (customer) {
+          <p>{{ customer.points }} puntos</p>
+        }
         @if (customer && customer.favoriteProductNames.length > 0) {
           <p class="waiter-subtle">Suele pedir: {{ customer.favoriteProductNames.join(', ') }}</p>
         }
@@ -19,7 +20,6 @@
           Cambiar cliente
         </button>
       }
-      <app-day-stock (stockConfirmed)="refreshBakeryStock()" />
     </header>
 
     @if (isLoading) {
@@ -150,14 +150,14 @@
       @if (receipt) {
         @if (receipt.status === 'posUnavailable') {
           <p class="waiter-message waiter-message-error" role="alert">
-            Pedido guardado, pero el TPV no respondió
+            Pedido guardado · {{ receipt.location.label }}, pero el TPV no respondió
           </p>
           <button class="waiter-button waiter-button-secondary" type="button" [disabled]="isRetrying" (click)="retryPos()">
             {{ isRetrying ? 'Reintentando…' : 'Reintentar' }}
           </button>
         } @else {
           <p class="waiter-message waiter-message-success" role="status">
-            Pedido enviado. Se han añadido {{ receipt.pointsEarned }} puntos.
+            Comanda enviada · {{ receipt.location.label }}. Se han añadido {{ receipt.pointsEarned }} puntos.
           </p>
         }
         @if (retryMessage) {

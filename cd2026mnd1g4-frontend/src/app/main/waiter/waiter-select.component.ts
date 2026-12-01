@@ -2,7 +2,6 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Waiter } from './models/waiter.models';
-import { DayStockComponent } from './day-stock.component';
 import { WaiterDataService } from './waiter-data.service';
 import { WaiterSessionService } from './waiter-session.service';
 
@@ -10,7 +9,7 @@ import { WaiterSessionService } from './waiter-session.service';
 @Component({
   selector: 'app-waiter-select',
   standalone: true,
-  imports: [CommonModule, DayStockComponent],
+  imports: [CommonModule],
   templateUrl: './waiter-select.component.html',
   styleUrl: './waiter-select.component.scss'
 })
@@ -40,6 +39,6 @@ export class WaiterSelectComponent implements OnInit {
 
   selectWaiter(waiter: Waiter): void {
     this.sessionService.startFor(waiter);
-    this.router.navigate(['/main/waiter/identify']);
+    this.router.navigate(['/main/waiter/location']);
   }
 }

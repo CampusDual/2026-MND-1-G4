@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component } from '@angular/core';
 import { BakeryStockConfirmation, BakeryStockItem, Waiter } from './models/waiter.models';
 import { WaiterDataService } from './waiter-data.service';
 import { WaiterSessionService } from './waiter-session.service';
@@ -9,45 +8,24 @@ import { WaiterSessionService } from './waiter-session.service';
 @Component({
   selector: 'app-day-stock',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule],
   templateUrl: './day-stock.component.html',
   styleUrl: './day-stock.component.scss'
 })
-export class DayStockComponent implements OnInit {
-  @Input() showConfirmationWarning: boolean = false;
-  @Output() stockConfirmed = new EventEmitter<void>();
-
+export class DayStockComponent {
   readonly currentWaiter: Waiter | null;
-  waiters: Waiter[] = [];
   stockItems: BakeryStockItem[] = [];
   stockHistory: BakeryStockConfirmation[] = [];
   draftQuantities: Record<string, number> = {};
-  selectedWaiterId: string = '';
   errorMessage: string = '';
-  waiterLoadError: string = '';
   isModalOpen: boolean = false;
   isHistoryVisible: boolean = false;
 
   constructor(
     private readonly dataService: WaiterDataService,
-    sessionService: WaiterSessionService
+    private readonly sessionService: WaiterSessionService
   ) {
     this.currentWaiter = sessionService.currentWaiter();
-    this.selectedWaiterId = this.currentWaiter?.id ?? '';
-  }
-
-  ngOnInit(): void {
-    this.dataService.listWaiters().subscribe({
-      next: (waiters: Waiter[]) => {
-        const storeId: string | undefined = this.currentWaiter?.storeId;
-        this.waiters = storeId
-          ? waiters.filter((waiter: Waiter) => waiter.storeId === storeId)
-          : waiters;
-      },
-      error: () => {
-        this.waiterLoadError = 'No se ha podido cargar la lista de camareros.';
-      }
-    });
   }
 
   get todayConfirmation(): BakeryStockConfirmation | null {
@@ -62,7 +40,7 @@ export class DayStockComponent implements OnInit {
   }
 
   openModal(): void {
-    this.errorMessage = this.waiterLoadError;
+    this.errorMessage = '';
     this.isHistoryVisible = false;
     this.stockItems = this.dataService.getBakeryStock();
     this.stockHistory = this.dataService.getBakeryStockConfirmations();
@@ -86,15 +64,15 @@ export class DayStockComponent implements OnInit {
 
   confirmStock(): void {
     this.errorMessage = '';
-    if (!this.selectedWaiterId) {
-      this.errorMessage = 'Selecciona quién actualiza el stock.';
+    const waiter: Waiter | null = this.sessionService.currentWaiter();
+    if (!waiter) {
+      this.errorMessage = 'No se encuentra el camarero que atiende.';
       return;
     }
 
     try {
-      this.dataService.confirmBakeryStock(this.selectedWaiterId, this.draftQuantities);
+      this.dataService.confirmBakeryStock(waiter.id, this.draftQuantities);
       this.isModalOpen = false;
-      this.stockConfirmed.emit();
     } catch (error: unknown) {
       this.errorMessage = error instanceof Error
         ? error.message

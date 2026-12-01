@@ -1,15 +1,13 @@
 <div class="day-stock-widget">
   <button
-    class="waiter-button"
-    [class.day-stock-selection-button]="showConfirmationWarning"
-    [class.day-stock-header-button]="!showConfirmationWarning"
+    class="waiter-button day-stock-header-button"
     type="button"
     (click)="openModal()"
   >
-    {{ showConfirmationWarning ? 'Vitrina del día' : 'Vitrina' }}
+    Vitrina
   </button>
 
-  @if (showConfirmationWarning && !todayConfirmation) {
+  @if (!todayConfirmation) {
     <p class="day-stock-warning" role="status">Vitrina sin confirmar hoy</p>
   }
   @if (todayConfirmation) {
@@ -57,19 +55,13 @@
           }
         </div>
 
-        <label class="day-stock-waiter-label" for="stockWaiter">¿Quién actualiza el stock?</label>
-        <select id="stockWaiter" name="stockWaiter" [(ngModel)]="selectedWaiterId">
-          <option value="">Selecciona un camarero</option>
-          @for (waiter of waiters; track waiter.id) {
-            <option [value]="waiter.id">{{ waiter.name }}</option>
-          }
-        </select>
+        <p class="day-stock-waiter-label">Actualiza: {{ currentWaiter?.name }}</p>
 
         @if (errorMessage) {
           <p class="day-stock-error" role="alert">{{ errorMessage }}</p>
         }
 
-        <button class="waiter-button day-stock-confirm-button" type="button" [disabled]="!selectedWaiterId || waiters.length === 0" (click)="confirmStock()">
+        <button class="waiter-button day-stock-confirm-button" type="button" [disabled]="!currentWaiter" (click)="confirmStock()">
           Confirmar vitrina
         </button>
 

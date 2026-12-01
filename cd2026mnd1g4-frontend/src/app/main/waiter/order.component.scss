@@ -15,6 +15,22 @@
   margin: 0.35rem 0;
 }
 
+.waiter-attendance-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 0.3rem;
+}
+
+.waiter-location-link {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  margin-left: 0.25rem;
+  color: var(--waiter-accent);
+  font-weight: 700;
+}
+
 .waiter-subtle,
 .waiter-caption {
   color: var(--waiter-muted);

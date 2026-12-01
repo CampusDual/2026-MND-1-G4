@@ -4,6 +4,7 @@ import { LoginComponent } from './auth/login.component';
 import { ItWorksComponent } from './main/it-works.component';
 import { CustomerIdentifyComponent } from './main/waiter/customer-identify.component';
 import { CustomerRegisterComponent } from './main/waiter/customer-register.component';
+import { WaiterLocationComponent } from './main/waiter/waiter-location.component';
 import { OrderComponent } from './main/waiter/order.component';
 import { WaiterSelectComponent } from './main/waiter/waiter-select.component';
 
@@ -19,6 +20,7 @@ export const routes: Routes = [
 				path: 'waiter',
 				children: [
 					{ path: '', component: WaiterSelectComponent },
+					{ path: 'location', component: WaiterLocationComponent },
 					{ path: 'identify', component: CustomerIdentifyComponent },
 					{ path: 'register', component: CustomerRegisterComponent },
 					{ path: 'order', component: OrderComponent }

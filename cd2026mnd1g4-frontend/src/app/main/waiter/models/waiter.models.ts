@@ -5,6 +5,24 @@ export interface Waiter {
   storeId: string;
 }
 
+export interface FloorLocation {
+  id: string;
+  label: string;
+  kind: 'table' | 'bar';
+  x: number;
+  y: number;
+  shape: 'round' | 'square' | 'stool';
+  seats: number;
+}
+
+export interface TakeawayLocation {
+  id: string;
+  label: string;
+  kind: 'takeaway';
+}
+
+export type WaiterLocation = FloorLocation | TakeawayLocation;
+
 export interface Store {
   id: string;
   posAvailable: boolean;
@@ -118,6 +136,7 @@ export interface OrderQuote {
 
 export interface OrderSubmission {
   waiterId: string;
+  location: WaiterLocation;
   customerId: string | null;
   items: OrderLineInput[];
   promotionId: string | null;
@@ -127,6 +146,7 @@ export interface OrderSubmission {
 export interface OrderReceipt {
   id: string;
   waiterId: string;
+  location: WaiterLocation;
   quote: OrderQuote;
   totalCents: number;
   pointsEarned: number;

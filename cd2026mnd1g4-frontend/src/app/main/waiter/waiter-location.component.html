@@ -1,0 +1,63 @@
+<main class="waiter-page waiter-page-wide">
+  <section class="waiter-card waiter-location-card">
+    <header class="waiter-location-header">
+      <div>
+        <p class="waiter-eyebrow">SmartCafé · {{ waiter?.name }}</p>
+        <h1>¿Dónde atiendes?</h1>
+        <p class="waiter-intro">Selecciona una mesa, un sitio en barra o para llevar.</p>
+      </div>
+      <app-day-stock />
+    </header>
+
+    <div class="floor-plan" aria-label="Plano del local">
+      <span class="floor-plant floor-plant-top" aria-hidden="true"></span>
+      <span class="floor-plant floor-plant-bottom" aria-hidden="true"></span>
+
+      @for (table of tables; track table.id) {
+        <button
+          class="floor-table"
+          [class.floor-table-round]="table.shape === 'round'"
+          [class.floor-table-square]="table.shape === 'square'"
+          [class.floor-table-selected]="selectedLocationId === table.id"
+          [disabled]="isNavigating"
+          [style.left.%]="table.x"
+          [style.top.%]="table.y"
+          [attr.aria-label]="table.label + ', ' + table.seats + ' plazas'"
+          [attr.aria-pressed]="selectedLocationId === table.id"
+          type="button"
+          (click)="selectLocation(table)"
+        >
+          @for (chair of chairPositions(table); track $index) {
+            <span class="floor-seat" [style.left.%]="chair.x" [style.top.%]="chair.y" aria-hidden="true"></span>
+          }
+          <span class="floor-table-number">{{ table.label.replace('Mesa ', '') }}</span>
+        </button>
+      }
+
+      <div class="floor-bar-counter" aria-hidden="true"><span>BARRA</span></div>
+      @for (seat of barSeats; track seat.id) {
+        <button
+          class="floor-bar-seat"
+          [class.floor-bar-seat-selected]="selectedLocationId === seat.id"
+          [disabled]="isNavigating"
+          [style.left.%]="seat.x"
+          [style.top.%]="seat.y"
+          [attr.aria-label]="seat.label"
+          [attr.aria-pressed]="selectedLocationId === seat.id"
+          type="button"
+          (click)="selectLocation(seat)"
+        >{{ seat.label.replace('Barra ', '') }}</button>
+      }
+
+      <span class="floor-entrance">Entrada</span>
+    </div>
+
+    <button
+      class="waiter-button waiter-takeaway-button"
+      [class.waiter-takeaway-selected]="selectedLocationId === takeawayLocation.id"
+      [disabled]="isNavigating"
+      type="button"
+      (click)="selectLocation(takeawayLocation)"
+    >Para llevar</button>
+  </section>
+</main>

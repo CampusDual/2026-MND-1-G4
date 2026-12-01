@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { forkJoin } from 'rxjs';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   Customer,
   OrderLineInput,
@@ -11,9 +11,9 @@ import {
   ProductCategory,
   Promotion,
   Reward,
-  Waiter
+  Waiter,
+  WaiterLocation
 } from './models/waiter.models';
-import { DayStockComponent } from './day-stock.component';
 import { WaiterDataService } from './waiter-data.service';
 import { WaiterSessionService } from './waiter-session.service';
 
@@ -21,7 +21,7 @@ import { WaiterSessionService } from './waiter-session.service';
 @Component({
   selector: 'app-waiter-order',
   standalone: true,
-  imports: [CommonModule, DayStockComponent],
+  imports: [CommonModule, RouterLink],
   templateUrl: './order.component.html',
   styleUrl: './order.component.scss'
 })
@@ -33,6 +33,7 @@ export class OrderComponent implements OnInit {
     { id: 'food', name: 'Comida' }
   ];
   readonly waiter: Waiter | null;
+  readonly location: WaiterLocation | null;
   customer: Customer | null;
 
   products: Product[] = [];
@@ -59,9 +60,12 @@ export class OrderComponent implements OnInit {
     private readonly router: Router
   ) {
     this.waiter = this.sessionService.currentWaiter();
+    this.location = this.sessionService.currentLocation();
     this.customer = this.sessionService.currentCustomer();
     if (!this.waiter) {
       this.router.navigate(['/main/waiter']);
+    } else if (!this.location) {
+      this.router.navigate(['/main/waiter/location']);
     }
   }
 
@@ -191,13 +195,14 @@ export class OrderComponent implements OnInit {
 
   sendToPos(): void {
     this.errorMessage = '';
-    if (this.isSending || this.receipt || !this.waiter || this.orderItems.length === 0) {
+    if (this.isSending || this.receipt || !this.waiter || !this.location || this.orderItems.length === 0) {
       return;
     }
 
     this.isSending = true;
     this.dataService.sendOrder({
       waiterId: this.waiter.id,
+      location: this.location,
       customerId: this.customer?.id ?? null,
       items: this.orderItems,
       promotionId: this.selectedPromotionId,
@@ -230,8 +235,8 @@ export class OrderComponent implements OnInit {
       next: (receipt: OrderReceipt) => {
         this.receipt = receipt;
         this.retryMessage = receipt.status === 'sent'
-          ? 'El TPV respondió y el pedido se ha enviado.'
-          : 'El TPV sigue sin responder. El pedido permanece guardado.';
+          ? `El TPV respondió y se ha enviado · ${receipt.location.label}.`
+          : `El TPV sigue sin responder. El pedido permanece guardado · ${receipt.location.label}.`;
         this.isRetrying = false;
       },
       error: (error: Error) => {
@@ -245,10 +250,11 @@ export class OrderComponent implements OnInit {
     if (!this.receipt) {
       return;
     }
+    const receipt: OrderReceipt = this.receipt;
     this.printMessage = '';
-    this.dataService.printTicket(this.receipt.id).subscribe({
+    this.dataService.printTicket(receipt.id).subscribe({
       next: () => {
-        this.printMessage = 'Ticket impreso (simulación).';
+        this.printMessage = `Ticket impreso · ${receipt.location.label} (simulación).`;
       },
       error: () => {
         this.printMessage = 'No se ha podido imprimir el ticket.';
@@ -258,7 +264,7 @@ export class OrderComponent implements OnInit {
 
   nextCustomer(): void {
     this.sessionService.clearCustomer();
-    this.router.navigate(['/main/waiter/identify']);
+    this.router.navigate(['/main/waiter/location']);
   }
 
   finishTurn(): void {

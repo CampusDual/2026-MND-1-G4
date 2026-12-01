@@ -1,9 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
-import { Customer } from './models/waiter.models';
-import { DayStockComponent } from './day-stock.component';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Customer, Waiter, WaiterLocation } from './models/waiter.models';
 import { WaiterDataService } from './waiter-data.service';
 import { WaiterSessionService } from './waiter-session.service';
 
@@ -11,11 +10,13 @@ import { WaiterSessionService } from './waiter-session.service';
 @Component({
   selector: 'app-customer-register',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, DayStockComponent],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './customer-register.component.html',
   styleUrl: './customer-register.component.scss'
 })
 export class CustomerRegisterComponent {
+  readonly waiter: Waiter | null;
+  readonly location: WaiterLocation | null;
   errorMessage: string = '';
   isSaving: boolean = false;
 
@@ -28,8 +29,12 @@ export class CustomerRegisterComponent {
     private readonly router: Router,
     route: ActivatedRoute
   ) {
-    if (!this.sessionService.currentWaiter()) {
+    this.waiter = this.sessionService.currentWaiter();
+    this.location = this.sessionService.currentLocation();
+    if (!this.waiter) {
       this.router.navigate(['/main/waiter']);
+    } else if (!this.location) {
+      this.router.navigate(['/main/waiter/location']);
     }
     const tagCode: string = route.snapshot.queryParamMap.get('tagCode') ?? '';
     this.customerForm = formBuilder.nonNullable.group({
