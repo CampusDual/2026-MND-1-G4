@@ -1,5 +1,7 @@
-<main class="waiter-page">
-  <section class="waiter-card">
+<div class="waiter-shell">
+  <app-waiter-brand-header />
+  <main class="waiter-page">
+    <section class="waiter-card">
     <button class="waiter-button waiter-register-primary" type="button" (click)="registerCustomer()">
       Inscribir cliente nuevo
     </button>
@@ -7,10 +9,6 @@
     <header class="waiter-screen-header">
       <p class="waiter-eyebrow">Identificación del cliente</p>
       <h1>Busca al cliente</h1>
-      <p class="waiter-attendance-line">
-        Atiende: <strong>{{ waiter?.name }}</strong> · <strong>{{ location?.label }}</strong>
-        <a class="waiter-location-link" routerLink="/main/waiter/location">cambiar</a>
-      </p>
       <button class="waiter-button waiter-button-secondary" type="button" (click)="changeWaiter()">
         Cambiar camarero
       </button>
@@ -44,5 +42,7 @@
         Pedido sin identificar
       </button>
     </div>
-  </section>
-</main>
+    </section>
+  </main>
+  <app-waiter-brand-footer />
+</div>

@@ -5,6 +5,7 @@ import {
   BakeryStockItem,
   Customer,
   CustomerRegistration,
+  DistributorBrand,
   FloorLocation,
   OrderDiscountLine,
   OrderLineInput,
@@ -23,6 +24,27 @@ import {
 /** Proporciona datos y operaciones simuladas sustituibles por el servicio HTTP real. */
 @Injectable({ providedIn: 'root' })
 export class WaiterDataService {
+  private readonly distributorBrand: DistributorBrand = {
+    name: 'Siboney',
+    slogan: 'Café con historia',
+    storeNames: {
+      'store-main': 'Local Centro',
+      'store-outage': 'Local Estación'
+    },
+    colors: {
+      brand: '#5A3825',
+      brandDark: '#3B2418',
+      accent: '#C9A227',
+      secondary: '#2F4F3E',
+      background: '#F7F1E8',
+      surface: '#FFFFFF',
+      text: '#2B2B2B',
+      muted: '#7A6E64',
+      warning: '#E08A00',
+      error: '#C62828'
+    }
+  };
+
   private readonly waiters: Waiter[] = [
     { id: 'waiter-lucia', name: 'Lucía', storeId: 'store-main' },
     { id: 'waiter-andres', name: 'Andrés', storeId: 'store-main' },
@@ -159,6 +181,14 @@ export class WaiterDataService {
 
   listWaiters(): Observable<Waiter[]> {
     return of(this.waiters.map((waiter: Waiter) => ({ ...waiter })));
+  }
+
+  getDistributorBrand(): DistributorBrand {
+    return {
+      ...this.distributorBrand,
+      storeNames: { ...this.distributorBrand.storeNames },
+      colors: { ...this.distributorBrand.colors }
+    };
   }
 
   getLocations(): FloorLocation[] {

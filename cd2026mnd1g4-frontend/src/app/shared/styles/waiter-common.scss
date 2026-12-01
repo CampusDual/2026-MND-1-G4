@@ -1,28 +1,23 @@
-:root {
-  --waiter-page: #f5f2ec;
-  --waiter-surface: #ffffff;
-  --waiter-text: #29251f;
-  --waiter-muted: #71695f;
-  --waiter-border: #ded8ce;
-  --waiter-accent: #72502f;
-  --waiter-accent-dark: #54391f;
-  --waiter-accent-soft: #f4eadc;
-  --waiter-danger: #a33b2d;
-  --waiter-success: #276344;
-}
-
 body {
   margin: 0;
 }
 
-.waiter-page {
+.waiter-shell {
+  display: flex;
   min-height: 100vh;
+  flex-direction: column;
+  background: var(--background);
+  color: var(--text);
+  font: 18px/1.5 Arial, Helvetica, sans-serif;
+}
+
+.waiter-page {
+  box-sizing: border-box;
+  width: 100%;
+  flex: 1 0 auto;
   display: grid;
   place-items: start center;
   padding: clamp(1rem, 3vw, 2.5rem);
-  background: var(--waiter-page);
-  color: var(--waiter-text);
-  font-family: Arial, Helvetica, sans-serif;
 }
 
 .waiter-page-wide {
@@ -33,10 +28,10 @@ body {
   width: min(720px, 100%);
   margin: 0 auto;
   padding: clamp(1.1rem, 3vw, 2rem);
-  border: 1px solid var(--waiter-border);
-  border-radius: 1rem;
-  background: var(--waiter-surface);
-  box-shadow: 0 12px 30px rgb(41 37 31 / 8%);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 
 .waiter-page-wide .waiter-card {
@@ -50,7 +45,7 @@ body {
 
 .waiter-eyebrow {
   margin: 0 0 0.4rem;
-  color: var(--waiter-accent);
+  color: var(--brand-dark);
   font-size: 0.82rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -58,16 +53,16 @@ body {
 }
 
 .waiter-intro {
-  color: var(--waiter-muted);
+  color: var(--muted);
 }
 
 .waiter-button {
-  min-height: 52px;
+  min-height: 56px;
   padding: 0.75rem 1.1rem;
   border: 0;
   border-radius: 0.7rem;
-  background: var(--waiter-accent);
-  color: #fff;
+  background: var(--brand);
+  color: var(--surface);
   font: inherit;
   font-weight: 750;
   cursor: pointer;
@@ -75,7 +70,7 @@ body {
 
 .waiter-button:hover:not(:disabled),
 .waiter-choice-button:hover {
-  background: var(--waiter-accent-dark);
+  background: var(--brand-dark);
 }
 
 .waiter-button:disabled {
@@ -84,21 +79,21 @@ body {
 }
 
 .waiter-button-secondary {
-  border: 1px solid var(--waiter-border);
-  background: #fff;
-  color: var(--waiter-text);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
 }
 
 .waiter-button-secondary:hover:not(:disabled) {
-  background: var(--waiter-accent-soft);
+  background: var(--accent-soft);
 }
 
 .waiter-choice-button {
-  min-height: 110px;
+  min-height: 112px;
   border: 0;
   border-radius: 0.9rem;
-  background: var(--waiter-accent);
-  color: #fff;
+  background: var(--brand);
+  color: var(--surface);
   font: inherit;
   font-size: 1.5rem;
   font-weight: 800;
@@ -119,18 +114,18 @@ body {
 .waiter-form input:not([type='checkbox']),
 .waiter-inline-form input {
   width: 100%;
-  min-height: 52px;
+  min-height: 56px;
   padding: 0.7rem 0.85rem;
-  border: 1px solid var(--waiter-border);
+  border: 1px solid var(--border);
   border-radius: 0.65rem;
-  color: var(--waiter-text);
+  color: var(--text);
   font: inherit;
 }
 
 .waiter-form input:focus,
 .waiter-inline-form input:focus {
-  outline: 3px solid var(--waiter-accent-soft);
-  border-color: var(--waiter-accent);
+  outline: 3px solid var(--accent-soft);
+  border-color: var(--brand);
 }
 
 .waiter-checkbox-label {
@@ -147,11 +142,11 @@ body {
 
 .waiter-field-error,
 .waiter-message-error {
-  color: var(--waiter-danger);
+  color: var(--error);
 }
 
 .waiter-message-success {
-  color: var(--waiter-success);
+  color: var(--secondary);
 }
 
 .waiter-message {

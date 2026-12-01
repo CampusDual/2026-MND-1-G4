@@ -6,13 +6,8 @@
   position: relative;
 }
 
-.day-stock-selection-button {
-  min-width: 100%;
-  margin-top: 1rem;
-}
-
 .day-stock-header-button {
-  min-height: 40px;
+  min-height: 56px;
   padding: 0.45rem 0.8rem;
 }
 
@@ -22,13 +17,16 @@
   font-weight: 700;
 }
 
-.day-stock-warning,
+.day-stock-warning {
+  color: var(--warning);
+}
+
 .day-stock-error {
-  color: var(--waiter-danger);
+  color: var(--error);
 }
 
 .day-stock-confirmed {
-  color: var(--waiter-success);
+  color: var(--secondary);
 }
 
 .day-stock-backdrop {
@@ -38,7 +36,7 @@
   display: grid;
   place-items: center;
   padding: 1rem;
-  background: rgb(0 0 0 / 55%);
+  background: var(--modal-backdrop);
 }
 
 .day-stock-modal {
@@ -47,9 +45,9 @@
   overflow: auto;
   padding: clamp(1rem, 3vw, 1.5rem);
   border-radius: 1rem;
-  background: var(--waiter-surface);
-  color: var(--waiter-text);
-  box-shadow: 0 16px 48px rgb(0 0 0 / 25%);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-dialog);
 }
 
 .day-stock-modal-header {
@@ -67,12 +65,12 @@
 }
 
 .day-stock-close {
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--waiter-border);
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--border);
   border-radius: 0.6rem;
-  background: #fff;
-  color: var(--waiter-text);
+  background: var(--surface);
+  color: var(--text);
   font-size: 1.5rem;
   cursor: pointer;
 }
@@ -87,7 +85,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.65rem 0;
-  border-bottom: 1px solid var(--waiter-border);
+  border-bottom: 1px solid var(--border);
 }
 
 .day-stock-row h3 {
@@ -96,7 +94,7 @@
 
 .day-stock-empty {
   margin: 0.2rem 0 0;
-  color: var(--waiter-muted);
+  color: var(--muted);
 }
 
 .day-stock-quantity {
@@ -106,12 +104,12 @@
 }
 
 .day-stock-quantity button {
-  width: 52px;
-  height: 52px;
-  border: 1px solid var(--waiter-border);
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--border);
   border-radius: 0.7rem;
-  background: #fff;
-  color: var(--waiter-text);
+  background: var(--surface);
+  color: var(--text);
   font-size: 1.7rem;
   font-weight: 700;
   cursor: pointer;
@@ -135,16 +133,6 @@
   font-weight: 700;
 }
 
-.day-stock-modal select {
-  width: 100%;
-  min-height: 48px;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--waiter-border);
-  border-radius: 0.6rem;
-  color: var(--waiter-text);
-  font: inherit;
-}
-
 .day-stock-confirm-button {
   width: 100%;
   margin-top: 0.75rem;
@@ -152,11 +140,12 @@
 
 .day-stock-history-toggle {
   display: block;
+  min-height: 56px;
   margin: 1rem auto 0;
   padding: 0.4rem;
   border: 0;
   background: transparent;
-  color: var(--waiter-accent);
+  color: var(--brand-dark);
   font: inherit;
   font-weight: 700;
   text-decoration: underline;
@@ -166,12 +155,12 @@
 .day-stock-history {
   margin-top: 0.75rem;
   padding-top: 0.75rem;
-  border-top: 1px solid var(--waiter-border);
+  border-top: 1px solid var(--border);
 }
 
 .day-stock-history-record {
   padding: 0.65rem 0;
-  border-bottom: 1px solid var(--waiter-border);
+  border-bottom: 1px solid var(--border);
 }
 
 .day-stock-history-record h3 {
@@ -183,7 +172,7 @@
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 0.2rem 1rem;
   padding-left: 1.25rem;
-  color: var(--waiter-muted);
+  color: var(--muted);
   font-size: 0.9rem;
 }
 

@@ -1,8 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Customer, Waiter, WaiterLocation } from './models/waiter.models';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Customer, Waiter } from './models/waiter.models';
+import { WaiterBrandFooterComponent } from './waiter-brand-footer.component';
+import { WaiterBrandHeaderComponent } from './waiter-brand-header.component';
 import { WaiterDataService } from './waiter-data.service';
 import { WaiterSessionService } from './waiter-session.service';
 
@@ -10,13 +12,16 @@ import { WaiterSessionService } from './waiter-session.service';
 @Component({
   selector: 'app-customer-identify',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [
+    CommonModule,
+    FormsModule,
+    WaiterBrandHeaderComponent,
+    WaiterBrandFooterComponent
+  ],
   templateUrl: './customer-identify.component.html',
   styleUrl: './customer-identify.component.scss'
 })
 export class CustomerIdentifyComponent {
-  readonly waiter: Waiter | null;
-  readonly location: WaiterLocation | null;
   keyTagCode: string = '';
   phone: string = '';
   errorMessage: string = '';
@@ -28,11 +33,11 @@ export class CustomerIdentifyComponent {
     private readonly router: Router,
     private readonly route: ActivatedRoute
   ) {
-    this.waiter = this.sessionService.currentWaiter();
-    this.location = this.sessionService.currentLocation();
-    if (!this.waiter) {
+    const waiter: Waiter | null = this.sessionService.currentWaiter();
+    const location = this.sessionService.currentLocation();
+    if (!waiter) {
       this.router.navigate(['/main/waiter']);
-    } else if (!this.location) {
+    } else if (!location) {
       this.router.navigate(['/main/waiter/location']);
     }
   }

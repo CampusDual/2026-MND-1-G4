@@ -3,6 +3,8 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { FloorLocation, Waiter, WaiterLocation } from './models/waiter.models';
 import { DayStockComponent } from './day-stock.component';
+import { WaiterBrandFooterComponent } from './waiter-brand-footer.component';
+import { WaiterBrandHeaderComponent } from './waiter-brand-header.component';
 import { WaiterDataService } from './waiter-data.service';
 import { WaiterSessionService } from './waiter-session.service';
 
@@ -15,12 +17,16 @@ interface SeatPosition {
 @Component({
   selector: 'app-waiter-location',
   standalone: true,
-  imports: [CommonModule, DayStockComponent],
+  imports: [
+    CommonModule,
+    DayStockComponent,
+    WaiterBrandHeaderComponent,
+    WaiterBrandFooterComponent
+  ],
   templateUrl: './waiter-location.component.html',
   styleUrl: './waiter-location.component.scss'
 })
 export class WaiterLocationComponent {
-  readonly waiter: Waiter | null;
   readonly tables: FloorLocation[];
   readonly barSeats: FloorLocation[];
   readonly takeawayLocation: WaiterLocation;
@@ -32,7 +38,7 @@ export class WaiterLocationComponent {
     private readonly sessionService: WaiterSessionService,
     private readonly router: Router
   ) {
-    this.waiter = this.sessionService.currentWaiter();
+    const waiter: Waiter | null = this.sessionService.currentWaiter();
     this.tables = this.dataService.getLocations().filter(
       (location: FloorLocation) => location.kind === 'table'
     );
@@ -40,7 +46,7 @@ export class WaiterLocationComponent {
       (location: FloorLocation) => location.kind === 'bar'
     );
     this.takeawayLocation = this.dataService.getTakeawayLocation();
-    if (!this.waiter) {
+    if (!waiter) {
       this.router.navigate(['/main/waiter']);
     }
   }

@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { forkJoin } from 'rxjs';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import {
   Customer,
   OrderLineInput,
@@ -14,6 +14,8 @@ import {
   Waiter,
   WaiterLocation
 } from './models/waiter.models';
+import { WaiterBrandFooterComponent } from './waiter-brand-footer.component';
+import { WaiterBrandHeaderComponent } from './waiter-brand-header.component';
 import { WaiterDataService } from './waiter-data.service';
 import { WaiterSessionService } from './waiter-session.service';
 
@@ -21,7 +23,7 @@ import { WaiterSessionService } from './waiter-session.service';
 @Component({
   selector: 'app-waiter-order',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, WaiterBrandHeaderComponent, WaiterBrandFooterComponent],
   templateUrl: './order.component.html',
   styleUrl: './order.component.scss'
 })

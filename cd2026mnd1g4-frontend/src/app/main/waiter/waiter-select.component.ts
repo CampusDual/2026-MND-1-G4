@@ -2,6 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Waiter } from './models/waiter.models';
+import { WaiterBrandFooterComponent } from './waiter-brand-footer.component';
+import { WaiterBrandHeaderComponent } from './waiter-brand-header.component';
 import { WaiterDataService } from './waiter-data.service';
 import { WaiterSessionService } from './waiter-session.service';
 
@@ -9,7 +11,7 @@ import { WaiterSessionService } from './waiter-session.service';
 @Component({
   selector: 'app-waiter-select',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, WaiterBrandHeaderComponent, WaiterBrandFooterComponent],
   templateUrl: './waiter-select.component.html',
   styleUrl: './waiter-select.component.scss'
 })

@@ -5,6 +5,24 @@ export interface Waiter {
   storeId: string;
 }
 
+export interface DistributorBrand {
+  name: string;
+  slogan: string;
+  storeNames: Record<string, string>;
+  colors: {
+    brand: string;
+    brandDark: string;
+    accent: string;
+    secondary: string;
+    background: string;
+    surface: string;
+    text: string;
+    muted: string;
+    warning: string;
+    error: string;
+  };
+}
+
 export interface FloorLocation {
   id: string;
   label: string;

@@ -1,8 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Customer, Waiter, WaiterLocation } from './models/waiter.models';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Customer, Waiter } from './models/waiter.models';
+import { WaiterBrandFooterComponent } from './waiter-brand-footer.component';
+import { WaiterBrandHeaderComponent } from './waiter-brand-header.component';
 import { WaiterDataService } from './waiter-data.service';
 import { WaiterSessionService } from './waiter-session.service';
 
@@ -10,13 +12,16 @@ import { WaiterSessionService } from './waiter-session.service';
 @Component({
   selector: 'app-customer-register',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    WaiterBrandHeaderComponent,
+    WaiterBrandFooterComponent
+  ],
   templateUrl: './customer-register.component.html',
   styleUrl: './customer-register.component.scss'
 })
 export class CustomerRegisterComponent {
-  readonly waiter: Waiter | null;
-  readonly location: WaiterLocation | null;
   errorMessage: string = '';
   isSaving: boolean = false;
 
@@ -29,11 +34,11 @@ export class CustomerRegisterComponent {
     private readonly router: Router,
     route: ActivatedRoute
   ) {
-    this.waiter = this.sessionService.currentWaiter();
-    this.location = this.sessionService.currentLocation();
-    if (!this.waiter) {
+    const waiter: Waiter | null = this.sessionService.currentWaiter();
+    const location = this.sessionService.currentLocation();
+    if (!waiter) {
       this.router.navigate(['/main/waiter']);
-    } else if (!this.location) {
+    } else if (!location) {
       this.router.navigate(['/main/waiter/location']);
     }
     const tagCode: string = route.snapshot.queryParamMap.get('tagCode') ?? '';

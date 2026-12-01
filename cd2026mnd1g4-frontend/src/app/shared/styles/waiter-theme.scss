@@ -1,0 +1,21 @@
+:root {
+  --brand: #5A3825;
+  --brand-dark: #3B2418;
+  --accent: #C9A227;
+  --secondary: #2F4F3E;
+  --background: #F7F1E8;
+  --surface: #FFFFFF;
+  --text: #2B2B2B;
+  --muted: #7A6E64;
+  --warning: #E08A00;
+  --error: #C62828;
+  --border: color-mix(in srgb, var(--muted) 25%, var(--surface));
+  --brand-soft: color-mix(in srgb, var(--brand) 9%, var(--surface));
+  --accent-soft: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  --shadow-card: 0 12px 30px rgb(43 43 43 / 8%);
+  --shadow-raised: 0 5px 12px rgb(43 43 43 / 12%);
+  --shadow-soft: 0 2px 4px rgb(43 43 43 / 8%);
+  --shadow-selection: 0 0 0 5px color-mix(in srgb, var(--accent) 25%, transparent), 0 8px 18px rgb(43 43 43 / 20%);
+  --shadow-dialog: 0 16px 48px rgb(0 0 0 / 25%);
+  --modal-backdrop: rgb(43 43 43 / 55%);
+}

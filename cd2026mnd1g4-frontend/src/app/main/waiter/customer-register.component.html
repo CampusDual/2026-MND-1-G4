@@ -1,12 +1,10 @@
-<main class="waiter-page">
-  <section class="waiter-card waiter-register-card">
+<div class="waiter-shell">
+  <app-waiter-brand-header />
+  <main class="waiter-page">
+    <section class="waiter-card waiter-register-card">
     <header>
       <p class="waiter-eyebrow">Nuevo cliente</p>
       <h1>Dar de alta</h1>
-      <p class="waiter-attendance-line">
-        Atiende: <strong>{{ waiter?.name }}</strong> · <strong>{{ location?.label }}</strong>
-        <a class="waiter-location-link" routerLink="/main/waiter/location">cambiar</a>
-      </p>
     </header>
 
     <form class="waiter-form" [formGroup]="customerForm" (ngSubmit)="saveCustomer()" novalidate>
@@ -45,5 +43,7 @@
         <button class="waiter-button waiter-button-secondary" type="button" (click)="cancel()">Cancelar</button>
       </div>
     </form>
-  </section>
-</main>
+    </section>
+  </main>
+  <app-waiter-brand-footer />
+</div>

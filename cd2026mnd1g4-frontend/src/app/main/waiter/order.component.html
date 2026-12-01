@@ -1,15 +1,13 @@
-<main class="waiter-page waiter-page-wide">
-  <section class="waiter-card">
+<div class="waiter-shell">
+  <app-waiter-brand-header />
+  <main class="waiter-page waiter-page-wide">
+    <section class="waiter-card">
     <header class="waiter-order-header">
       <div>
         <p class="waiter-eyebrow">Pedido</p>
         <h1>{{ customer ? customer.fullName : 'Pedido sin identificar' }}</h1>
-        <p class="waiter-attendance-line">
-          Atiende: <strong>{{ waiter?.name }}</strong> · <strong>{{ location?.label }}</strong>
-          <a class="waiter-location-link" routerLink="/main/waiter/location">cambiar</a>
-        </p>
         @if (customer) {
-          <p>{{ customer.points }} puntos</p>
+          <p class="waiter-points">{{ customer.points }} puntos</p>
         }
         @if (customer && customer.favoriteProductNames.length > 0) {
           <p class="waiter-subtle">Suele pedir: {{ customer.favoriteProductNames.join(', ') }}</p>
@@ -180,5 +178,7 @@
         </button>
       }
     }
-  </section>
-</main>
+    </section>
+  </main>
+  <app-waiter-brand-footer />
+</div>
