@@ -10,13 +10,14 @@ import { WaiterSessionService } from './waiter-session.service';
   template: `
     <header class="waiter-brand-header">
       <div class="waiter-brand-identity">
-        <p class="waiter-brand-name">{{ brand.name }}</p>
-        <p class="waiter-brand-slogan">{{ brand.slogan }}</p>
+        <img class="waiter-brand-logo" src="/brand/siboney-logo.png" alt="Siboney">
       </div>
       <div class="waiter-brand-context">
         <span>{{ storeName }}</span>
-        <span>Atiende: {{ waiter?.name ?? 'Selecciona camarero' }}</span>
-        <span>{{ location?.label ?? 'Ubicación pendiente' }}</span>
+        @if (waiter && location) {
+          <span>Atiende: {{ waiter.name }}</span>
+          <span>{{ location.label }}</span>
+        }
       </div>
     </header>
   `,
@@ -34,6 +35,6 @@ export class WaiterBrandHeaderComponent {
     this.location = sessionService.currentLocation();
     this.storeName = this.waiter
       ? this.brand.storeNames[this.waiter.storeId] ?? 'Local'
-      : 'Local Siboney';
+      : 'Local Rúa Nova';
   }
 }

@@ -1,16 +1,89 @@
-.waiter-select-card {
-  max-width: 760px;
+.waiter-page-select {
+  place-items: center;
+}
+
+.waiter-select {
+  width: 100%;
   text-align: center;
 }
 
+.waiter-select h1 {
+  margin: 0;
+  color: var(--text);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(2.25rem, 5vw, 2.5rem);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.waiter-select .waiter-intro {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+}
+
 .waiter-choice-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 1rem;
-  margin-top: 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5rem;
+  margin-top: 3rem;
 }
 
 .waiter-choice-button {
-  min-height: 110px;
-  font-size: 1.5rem;
+  box-sizing: border-box;
+  display: flex;
+  width: 180px;
+  height: 200px;
+  flex: 0 1 180px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.waiter-choice-button:hover,
+.waiter-choice-button:focus-visible {
+  transform: translateY(-4px);
+  border-color: var(--brand);
+  box-shadow: var(--shadow-raised);
+}
+
+.waiter-choice-button:focus-visible {
+  outline: 3px solid var(--brand-soft);
+  outline-offset: 3px;
+}
+
+.waiter-choice-button:active {
+  transform: translateY(-1px);
+}
+
+.waiter-choice-initial {
+  display: grid;
+  width: 72px;
+  height: 72px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 2rem;
+}
+
+.waiter-choice-name {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waiter-choice-button {
+    transition: none;
+  }
 }

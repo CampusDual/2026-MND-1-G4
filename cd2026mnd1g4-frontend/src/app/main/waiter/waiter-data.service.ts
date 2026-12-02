@@ -28,20 +28,20 @@ export class WaiterDataService {
     name: 'Siboney',
     slogan: 'Café con historia',
     storeNames: {
-      'store-main': 'Local Centro',
-      'store-outage': 'Local Estación'
+      'store-main': 'Local Rúa Nova',
+      'store-outage': 'Local Rúa Nova'
     },
     colors: {
-      brand: '#5A3825',
-      brandDark: '#3B2418',
-      accent: '#C9A227',
-      secondary: '#2F4F3E',
-      background: '#F7F1E8',
+      brand: '#3E6B35',
+      brandDark: '#2A4A24',
+      accent: '#B3262E',
+      secondary: '#3E6B35',
+      background: '#F7F5F0',
       surface: '#FFFFFF',
-      text: '#2B2B2B',
-      muted: '#7A6E64',
-      warning: '#E08A00',
-      error: '#C62828'
+      text: '#1E1E1E',
+      muted: '#6F6A63',
+      warning: '#B3262E',
+      error: '#B3262E'
     }
   };
 
