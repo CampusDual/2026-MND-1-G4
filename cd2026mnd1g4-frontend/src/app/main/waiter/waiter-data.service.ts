@@ -32,10 +32,10 @@ export class WaiterDataService {
       'store-outage': 'Local Rúa Nova'
     },
     colors: {
-      brand: '#3E6B35',
-      brandDark: '#2A4A24',
+      brand: '#5B4636',
+      brandDark: '#43332A',
       accent: '#B3262E',
-      secondary: '#3E6B35',
+      secondary: '#43332A',
       background: '#F7F5F0',
       surface: '#FFFFFF',
       text: '#1E1E1E',

@@ -77,4 +77,9 @@ export class WaiterLocationComponent {
       this.router.navigate(['/main/waiter/identify']);
     }, 350);
   }
+
+  changeWaiter(): void {
+    this.sessionService.clear();
+    this.router.navigate(['/main/waiter']);
+  }
 }

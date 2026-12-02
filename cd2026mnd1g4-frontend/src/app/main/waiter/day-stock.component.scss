@@ -7,18 +7,28 @@
 }
 
 .day-stock-header-button {
-  min-height: 56px;
-  padding: 0.45rem 0.8rem;
+  box-sizing: border-box;
+  position: relative;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 0.8rem;
+  font-size: 15px;
 }
 
-.day-stock-warning,
 .day-stock-confirmed {
-  margin: 0.5rem 0 0;
+  margin: 0 0 1rem;
   font-weight: 700;
 }
 
-.day-stock-warning {
-  color: var(--warning);
+.day-stock-unconfirmed-dot {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 
 .day-stock-error {

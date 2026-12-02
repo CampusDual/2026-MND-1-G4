@@ -1,8 +1,10 @@
 :root {
-  --brand: #3E6B35;
-  --brand-dark: #2A4A24;
+  --brand: #5B4636;
+  --brand-dark: #43332A;
+  --brand-detail: #3E6B35;
+  --brand-soft: #EFE7DF;
   --accent: #B3262E;
-  --secondary: #3E6B35;
+  --secondary: #43332A;
   --background: #F7F5F0;
   --surface: #FFFFFF;
   --text: #1E1E1E;
@@ -10,7 +12,6 @@
   --warning: #B3262E;
   --error: #B3262E;
   --border: #E3DED6;
-  --brand-soft: color-mix(in srgb, var(--brand) 9%, var(--surface));
   --accent-soft: color-mix(in srgb, var(--accent) 18%, var(--surface));
   --shadow-card: 0 12px 30px rgb(30 30 30 / 8%);
   --shadow-raised: 0 5px 12px rgb(30 30 30 / 12%);

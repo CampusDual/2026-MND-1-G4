@@ -1,14 +1,26 @@
-<div class="waiter-shell">
+<div class="waiter-shell waiter-shell-floor">
   <app-waiter-brand-header />
-  <main class="waiter-page waiter-page-wide">
+  <main class="waiter-page waiter-page-wide waiter-page-floor">
     <section class="waiter-card waiter-location-card">
       <header class="waiter-location-header">
         <div>
-          <p class="waiter-eyebrow">Selección de ubicación</p>
+          <p class="waiter-eyebrow">SELECCIÓN DE UBICACIÓN</p>
           <h1>¿Dónde atiendes?</h1>
           <p class="waiter-intro">Selecciona una mesa, un sitio en barra o para llevar.</p>
         </div>
-        <app-day-stock />
+        <div class="waiter-location-actions">
+          <button class="waiter-button waiter-button-secondary waiter-change-waiter-button" type="button" (click)="changeWaiter()">
+            Cambiar camarero
+          </button>
+          <app-day-stock />
+          <button
+            class="waiter-button waiter-takeaway-button"
+            [class.waiter-takeaway-selected]="selectedLocationId === takeawayLocation.id"
+            [disabled]="isNavigating"
+            type="button"
+            (click)="selectLocation(takeawayLocation)"
+          >Para llevar</button>
+        </div>
       </header>
 
     <div class="floor-plan" aria-label="Plano del local">
@@ -54,13 +66,6 @@
       <span class="floor-entrance">Entrada</span>
     </div>
 
-      <button
-        class="waiter-button waiter-takeaway-button"
-        [class.waiter-takeaway-selected]="selectedLocationId === takeawayLocation.id"
-        [disabled]="isNavigating"
-        type="button"
-        (click)="selectLocation(takeawayLocation)"
-      >Para llevar</button>
     </section>
   </main>
   <app-waiter-brand-footer />

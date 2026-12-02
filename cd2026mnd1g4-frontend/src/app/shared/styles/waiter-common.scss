@@ -24,6 +24,18 @@ body {
   place-items: start stretch;
 }
 
+.waiter-shell-floor {
+  height: 100vh;
+}
+
+.waiter-page-floor {
+  min-height: 0;
+  flex: 1 1 0;
+  padding: 0.75rem 1rem;
+  place-items: stretch;
+  overflow: hidden;
+}
+
 .waiter-card {
   width: min(720px, 100%);
   margin: 0 auto;
@@ -36,6 +48,64 @@ body {
 
 .waiter-page-wide .waiter-card {
   width: min(1040px, 100%);
+}
+
+.waiter-page-wide .waiter-location-card {
+  box-sizing: border-box;
+  display: flex;
+  width: min(1120px, 100%);
+  min-height: 0;
+  flex-direction: column;
+  padding: 0.85rem;
+}
+
+.waiter-location-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.waiter-location-header > div:first-child {
+  min-width: 0;
+}
+
+.waiter-location-header .waiter-eyebrow {
+  margin-bottom: 0.15rem;
+}
+
+.waiter-location-card .waiter-location-header h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.waiter-location-header .waiter-intro {
+  margin: 0.15rem 0 0;
+}
+
+.waiter-location-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.waiter-change-waiter-button {
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border-radius: 0.7rem;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.waiter-location-actions app-day-stock {
+  height: 44px;
+  align-self: center;
 }
 
 .waiter-card h1 {
@@ -78,9 +148,9 @@ body {
 }
 
 .waiter-button-secondary {
-  border: 1px solid var(--border);
+  border: 1px solid var(--brand);
   background: var(--surface);
-  color: var(--text);
+  color: var(--brand);
 }
 
 .waiter-button-secondary:hover:not(:disabled) {
@@ -162,5 +232,42 @@ body {
 @media (max-width: 560px) {
   .waiter-action-row > .waiter-button {
     flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 800px) {
+  .waiter-page-floor {
+    padding: 0.5rem;
+  }
+
+  .waiter-location-card {
+    padding: 0.65rem;
+  }
+
+  .waiter-location-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .waiter-location-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .waiter-location-header .waiter-intro {
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .waiter-location-actions {
+    gap: 12px;
+  }
+
+  .waiter-change-waiter-button,
+  .waiter-takeaway-button {
+    padding-inline: 0.5rem;
+    font-size: 15px;
   }
 }

@@ -1,18 +1,15 @@
 <div class="day-stock-widget">
   <button
-    class="waiter-button day-stock-header-button"
+    class="waiter-button waiter-button-secondary day-stock-header-button"
     type="button"
+    [attr.title]="!todayConfirmation ? 'Vitrina sin confirmar hoy' : null"
     (click)="openModal()"
   >
     Vitrina
+    @if (!todayConfirmation) {
+      <span class="day-stock-unconfirmed-dot" aria-hidden="true"></span>
+    }
   </button>
-
-  @if (!todayConfirmation) {
-    <p class="day-stock-warning" role="status">Vitrina sin confirmar hoy</p>
-  }
-  @if (todayConfirmation) {
-    <p class="day-stock-confirmed" role="status">{{ confirmationMessage }}</p>
-  }
 
   @if (isModalOpen) {
     <div class="day-stock-backdrop" role="presentation" (click)="closeModal()">
@@ -27,6 +24,10 @@
           <h2 id="day-stock-title">Vitrina del día</h2>
           <button class="day-stock-close" type="button" aria-label="Cerrar" (click)="closeModal()">×</button>
         </header>
+
+        @if (todayConfirmation) {
+          <p class="day-stock-confirmed" role="status">{{ confirmationMessage }}</p>
+        }
 
         <div class="day-stock-list">
           @for (item of stockItems; track item.productId) {
