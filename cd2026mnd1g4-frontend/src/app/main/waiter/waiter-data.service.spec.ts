@@ -39,7 +39,7 @@ describe('WaiterDataService', () => {
       fixture.detectChanges();
 
       const firstAction: HTMLButtonElement | null = fixture.nativeElement.querySelector(
-        '.waiter-card > button'
+        '.customer-identify-footer button'
       );
       expect(firstAction?.textContent?.trim()).toBe('Inscribir cliente nuevo');
     });

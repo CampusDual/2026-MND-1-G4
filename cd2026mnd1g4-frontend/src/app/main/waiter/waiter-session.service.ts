@@ -33,6 +33,10 @@ export class WaiterSessionService {
     this.locationSignal.set(location);
   }
 
+  clearLocation(): void {
+    this.locationSignal.set(null);
+  }
+
   setCustomer(customer: Customer | null): void {
     this.customerSignal.set(customer);
   }

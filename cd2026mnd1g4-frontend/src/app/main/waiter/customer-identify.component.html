@@ -1,47 +1,69 @@
-<div class="waiter-shell">
+<div class="waiter-shell waiter-shell-identify">
   <app-waiter-brand-header />
-  <main class="waiter-page">
-    <section class="waiter-card">
-    <button class="waiter-button waiter-register-primary" type="button" (click)="registerCustomer()">
-      Inscribir cliente nuevo
-    </button>
+  <main class="waiter-page waiter-page-identify">
+    <section class="waiter-card waiter-identify-card">
+      <header class="customer-identify-header">
+        <div class="customer-identify-heading">
+          <p class="waiter-eyebrow">IDENTIFICACIÓN DEL CLIENTE</p>
+          <h1>Busca al cliente</h1>
+        </div>
+        <div class="button-group customer-identify-actions">
+          <button class="waiter-button waiter-button-secondary" type="button" (click)="changeLocation()">
+            Cambiar mesa
+          </button>
+          <button class="waiter-button waiter-button-secondary" type="button" (click)="changeWaiter()">
+            Cambiar camarero
+          </button>
+        </div>
+      </header>
 
-    <header class="waiter-screen-header">
-      <p class="waiter-eyebrow">Identificación del cliente</p>
-      <h1>Busca al cliente</h1>
-      <button class="waiter-button waiter-button-secondary" type="button" (click)="changeWaiter()">
-        Cambiar camarero
-      </button>
-    </header>
+      <div class="customer-identify-methods">
+        <section class="waiter-form-section">
+          <h2>Llavero</h2>
+          <form class="waiter-inline-form" (ngSubmit)="searchByKeyTag()">
+            <label class="waiter-visually-hidden" for="keyTagCode">Código del llavero</label>
+            <input
+              id="keyTagCode"
+              name="keyTagCode"
+              [(ngModel)]="keyTagCode"
+              placeholder="Código del llavero (NFC-0001)"
+              autocomplete="off"
+            />
+            <button class="waiter-button" type="submit" [disabled]="isSearching">Leer llavero</button>
+          </form>
+          @if (keyTagErrorMessage) {
+            <p class="waiter-message waiter-message-error" role="alert">{{ keyTagErrorMessage }}</p>
+          }
+        </section>
 
-    <div class="waiter-form-section">
-      <h2>Llavero</h2>
-      <p>Introduce el código NFC para simular su lectura.</p>
-      <form class="waiter-inline-form" (ngSubmit)="searchByKeyTag()">
-        <label class="waiter-visually-hidden" for="keyTagCode">Código del llavero</label>
-        <input id="keyTagCode" name="keyTagCode" [(ngModel)]="keyTagCode" placeholder="NFC-0001" autocomplete="off" />
-        <button class="waiter-button" type="submit" [disabled]="isSearching">Leer llavero</button>
-      </form>
-    </div>
+        <section class="waiter-form-section">
+          <h2>¿Olvidó el llavero?</h2>
+          <form class="waiter-inline-form" (ngSubmit)="searchByPhone()">
+            <label class="waiter-visually-hidden" for="customerPhone">Teléfono del cliente</label>
+            <input
+              id="customerPhone"
+              name="customerPhone"
+              type="tel"
+              [(ngModel)]="phone"
+              placeholder="Teléfono"
+              autocomplete="tel"
+            />
+            <button class="waiter-button" type="submit" [disabled]="isSearching">Buscar</button>
+          </form>
+          @if (phoneErrorMessage) {
+            <p class="waiter-message waiter-message-error" role="alert">{{ phoneErrorMessage }}</p>
+          }
+        </section>
+      </div>
 
-    <div class="waiter-form-section">
-      <h2>¿Olvidó el llavero?</h2>
-      <form class="waiter-inline-form" (ngSubmit)="searchByPhone()">
-        <label class="waiter-visually-hidden" for="customerPhone">Teléfono del cliente</label>
-        <input id="customerPhone" name="customerPhone" type="tel" [(ngModel)]="phone" placeholder="Teléfono" autocomplete="tel" />
-        <button class="waiter-button" type="submit" [disabled]="isSearching">Buscar</button>
-      </form>
-    </div>
-
-    @if (errorMessage) {
-      <p class="waiter-message waiter-message-error" role="alert">{{ errorMessage }}</p>
-    }
-
-    <div class="waiter-action-row">
-      <button class="waiter-button waiter-button-secondary" type="button" (click)="continueWithoutCustomer()">
-        Pedido sin identificar
-      </button>
-    </div>
+      <div class="button-group customer-identify-footer">
+        <button class="waiter-button" type="button" (click)="registerCustomer()">
+          Inscribir cliente nuevo
+        </button>
+        <button class="waiter-button waiter-button-secondary" type="button" (click)="continueWithoutCustomer()">
+          Pedido sin identificar
+        </button>
+      </div>
     </section>
   </main>
   <app-waiter-brand-footer />

@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Customer, Waiter } from './models/waiter.models';
+import { Customer, Waiter, WaiterLocation } from './models/waiter.models';
 import { WaiterBrandFooterComponent } from './waiter-brand-footer.component';
 import { WaiterBrandHeaderComponent } from './waiter-brand-header.component';
 import { WaiterDataService } from './waiter-data.service';
@@ -22,9 +22,12 @@ import { WaiterSessionService } from './waiter-session.service';
   styleUrl: './customer-identify.component.scss'
 })
 export class CustomerIdentifyComponent {
+  readonly currentWaiter: Waiter | null;
+  readonly currentLocation: WaiterLocation | null;
   keyTagCode: string = '';
   phone: string = '';
-  errorMessage: string = '';
+  keyTagErrorMessage: string = '';
+  phoneErrorMessage: string = '';
   isSearching: boolean = false;
 
   constructor(
@@ -33,11 +36,11 @@ export class CustomerIdentifyComponent {
     private readonly router: Router,
     private readonly route: ActivatedRoute
   ) {
-    const waiter: Waiter | null = this.sessionService.currentWaiter();
-    const location = this.sessionService.currentLocation();
-    if (!waiter) {
+    this.currentWaiter = this.sessionService.currentWaiter();
+    this.currentLocation = this.sessionService.currentLocation();
+    if (!this.currentWaiter) {
       this.router.navigate(['/main/waiter']);
-    } else if (!location) {
+    } else if (!this.currentLocation) {
       this.router.navigate(['/main/waiter/location']);
     }
   }
@@ -45,16 +48,24 @@ export class CustomerIdentifyComponent {
   searchByKeyTag(): void {
     this.searching();
     this.dataService.findCustomerByKeyTag(this.keyTagCode).subscribe({
-      next: (customer: Customer | null) => this.handleSearchResult(customer, 'Llavero no registrado'),
-      error: () => this.handleSearchError('No se ha podido buscar el llavero.')
+      next: (customer: Customer | null) => this.handleSearchResult(
+        customer,
+        'Llavero no registrado',
+        'keyTagErrorMessage'
+      ),
+      error: () => this.handleSearchError('No se ha podido buscar el llavero.', 'keyTagErrorMessage')
     });
   }
 
   searchByPhone(): void {
     this.searching();
     this.dataService.findCustomerByPhone(this.phone).subscribe({
-      next: (customer: Customer | null) => this.handleSearchResult(customer, 'Cliente no encontrado'),
-      error: () => this.handleSearchError('Introduce un teléfono válido para buscar.')
+      next: (customer: Customer | null) => this.handleSearchResult(
+        customer,
+        'Cliente no encontrado',
+        'phoneErrorMessage'
+      ),
+      error: () => this.handleSearchError('Introduce un teléfono válido para buscar.', 'phoneErrorMessage')
     });
   }
 
@@ -75,23 +86,33 @@ export class CustomerIdentifyComponent {
     this.router.navigate(['/main/waiter']);
   }
 
+  changeLocation(): void {
+    this.sessionService.clearLocation();
+    this.router.navigate(['/main/waiter/location']);
+  }
+
   private searching(): void {
-    this.errorMessage = '';
+    this.keyTagErrorMessage = '';
+    this.phoneErrorMessage = '';
     this.isSearching = true;
   }
 
-  private handleSearchResult(customer: Customer | null, notFoundMessage: string): void {
+  private handleSearchResult(
+    customer: Customer | null,
+    notFoundMessage: string,
+    errorField: 'keyTagErrorMessage' | 'phoneErrorMessage'
+  ): void {
     this.isSearching = false;
     if (!customer) {
-      this.errorMessage = notFoundMessage;
+      this[errorField] = notFoundMessage;
       return;
     }
     this.sessionService.setCustomer(customer);
     this.router.navigate(['/main/waiter/order']);
   }
 
-  private handleSearchError(message: string): void {
+  private handleSearchError(message: string, errorField: 'keyTagErrorMessage' | 'phoneErrorMessage'): void {
     this.isSearching = false;
-    this.errorMessage = message;
+    this[errorField] = message;
   }
 }
