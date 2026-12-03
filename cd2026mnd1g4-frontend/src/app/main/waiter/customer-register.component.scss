@@ -1,3 +1,54 @@
-.waiter-register-card {
-  max-width: 620px;
+.waiter-register-form {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 0;
+}
+
+.customer-register-fields {
+  display: grid;
+  gap: 12px;
+}
+
+.customer-register-field {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.customer-register-field label {
+  font-weight: 700;
+}
+
+.customer-register-field .waiter-field-error {
+  font-size: 0.8rem;
+}
+
+.customer-register-key-tag-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.customer-register-key-tag-row .waiter-button {
+  box-sizing: border-box;
+  height: 48px;
+  min-height: 48px;
+  min-width: 160px;
+  flex: 0 0 auto;
+  padding: 0 0.5rem;
+  border-radius: 0.65rem;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.customer-register-hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 767px) {
+  .waiter-register-form {
+    gap: 1rem;
+  }
 }
