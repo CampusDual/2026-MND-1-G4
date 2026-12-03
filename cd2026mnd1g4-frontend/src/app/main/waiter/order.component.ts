@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { forkJoin } from 'rxjs';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   Customer,
   OrderLineInput,
@@ -23,9 +23,8 @@ import { WaiterSessionService } from './waiter-session.service';
 @Component({
   selector: 'app-waiter-order',
   standalone: true,
-  imports: [CommonModule, WaiterBrandHeaderComponent, WaiterBrandFooterComponent],
-  templateUrl: './order.component.html',
-  styleUrl: './order.component.scss'
+  imports: [CommonModule, RouterLink, WaiterBrandHeaderComponent, WaiterBrandFooterComponent],
+  templateUrl: './order.component.html'
 })
 export class OrderComponent implements OnInit {
   readonly categories: { id: ProductCategory; name: string }[] = [
