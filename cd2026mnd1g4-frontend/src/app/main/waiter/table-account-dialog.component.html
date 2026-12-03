@@ -1,0 +1,73 @@
+<div class="table-account-backdrop">
+  <section class="table-account-dialog" role="dialog" aria-modal="true" [attr.aria-label]="account.location.label">
+    <header class="table-account-header">
+      <div>
+        <p class="waiter-eyebrow">CUENTA ABIERTA</p>
+        <h2>{{ account.location.label }}</h2>
+      </div>
+      <button class="table-account-close" type="button" aria-label="Cerrar" (click)="closed.emit()">×</button>
+    </header>
+
+    <div class="table-account-meta">
+      @if (account.customer) {
+        <p><strong>Cliente:</strong> {{ account.customer.fullName }} · {{ account.customer.points }} pts</p>
+      } @else {
+        <p><strong>Cliente:</strong> Sin identificar</p>
+      }
+      <p><strong>Camarero:</strong> {{ account.waiter.name }}</p>
+      <p><strong>Abierta:</strong> {{ account.openedAt | date:'short' }}</p>
+    </div>
+
+    <div class="table-account-rounds">
+      @for (round of account.rounds; track round.receipt.id; let roundIndex = $index) {
+        <section class="table-account-round">
+          <h3>Ronda {{ roundIndex + 1 }} <span>{{ round.createdAt | date:'shortTime' }}</span></h3>
+          <dl>
+            @for (line of round.receipt.quote.lines; track line.productId) {
+              <div>
+                <dt>{{ line.quantity }} x {{ line.productName }}</dt>
+                <dd>{{ formatPrice(line.subtotalCents) }}</dd>
+              </div>
+              @for (discount of line.discounts; track discount.name) {
+                <div class="table-account-discount">
+                  <dt>
+                    {{ discount.name }}
+                    @if (discount.pointsCost !== null) {
+                      <span>(−{{ discount.pointsCost }} pts)</span>
+                    }
+                  </dt>
+                  <dd>{{ formatNegativePrice(discount.amountCents) }}</dd>
+                </div>
+              }
+            }
+            @if (round.receipt.quote.orderDiscountCents > 0) {
+              <div class="table-account-discount">
+                <dt>{{ round.receipt.quote.orderDiscountName }}</dt>
+                <dd>{{ formatNegativePrice(round.receipt.quote.orderDiscountCents) }}</dd>
+              </div>
+            }
+            <div class="table-account-round-total">
+              <dt>Total ronda</dt>
+              <dd>{{ formatPrice(round.receipt.totalCents) }}</dd>
+            </div>
+          </dl>
+        </section>
+      }
+    </div>
+
+    <p class="table-account-total"><span>Total de la mesa</span><strong>{{ formatPrice(account.totalCents) }}</strong></p>
+
+    @if (message) {
+      <p class="table-account-message" role="status">{{ message }}</p>
+    }
+    @if (errorMessage) {
+      <p class="table-account-error" role="alert">{{ errorMessage }}</p>
+    }
+
+    <footer class="table-account-actions">
+      <button class="waiter-button" type="button" (click)="addOrder.emit()">+ Añadir al pedido</button>
+      <button class="waiter-button waiter-button-secondary" type="button" (click)="printAccount.emit()">Imprimir ticket</button>
+      <button class="waiter-button waiter-button-secondary" type="button" (click)="confirmRelease()">Mesa cobrada · liberar</button>
+    </footer>
+  </section>
+</div>

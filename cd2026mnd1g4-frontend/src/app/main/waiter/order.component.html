@@ -184,9 +184,13 @@
                 <p class="waiter-message waiter-message-error" role="alert">{{ retryErrorMessage }}</p>
               }
               <div class="waiter-ticket-actions">
-                <button class="waiter-button" type="button" (click)="printTicket()">Imprimir ticket</button>
-                <button class="waiter-button waiter-button-secondary" type="button" (click)="nextCustomer()">Siguiente cliente</button>
-                <button class="waiter-button waiter-button-secondary" type="button" (click)="finishTurn()">Terminar</button>
+                <button
+                  class="waiter-button"
+                  type="button"
+                  [disabled]="receipt.status === 'posUnavailable' || isRetrying"
+                  (click)="finishOrder()"
+                >Terminar</button>
+                <button class="waiter-button waiter-button-secondary" type="button" (click)="printTicket()">Imprimir ticket</button>
               </div>
               @if (printMessage) {
                 <p class="waiter-message" role="status">{{ printMessage }}</p>

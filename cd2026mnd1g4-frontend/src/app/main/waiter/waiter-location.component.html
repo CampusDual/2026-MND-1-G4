@@ -33,10 +33,12 @@
           [class.floor-table-round]="table.shape === 'round'"
           [class.floor-table-square]="table.shape === 'square'"
           [class.floor-table-selected]="selectedLocationId === table.id"
+          [class.floor-table-occupied]="accountSummaryFor(table.id).status === 'OCUPADA'"
+          [class.floor-table-pending-payment]="accountSummaryFor(table.id).status === 'PENDIENTE_PAGO'"
           [disabled]="isNavigating"
           [style.left.%]="table.x"
           [style.top.%]="table.y"
-          [attr.aria-label]="table.label + ', ' + table.seats + ' plazas'"
+          [attr.aria-label]="table.label + ', ' + table.seats + ' plazas, ' + accountSummaryFor(table.id).status"
           [attr.aria-pressed]="selectedLocationId === table.id"
           type="button"
           (click)="selectLocation(table)"
@@ -45,6 +47,12 @@
             <span class="floor-seat" [style.left.%]="chair.x" [style.top.%]="chair.y" aria-hidden="true"></span>
           }
           <span class="floor-table-number">{{ table.label.replace('Mesa ', '') }}</span>
+          @if (accountSummaryFor(table.id).status !== 'LIBRE') {
+            @if (accountSummaryFor(table.id).status === 'PENDIENTE_PAGO') {
+              <span class="floor-table-ticket" aria-hidden="true">▤</span>
+            }
+            <span class="floor-table-total">{{ formatPrice(accountSummaryFor(table.id).totalCents) }}</span>
+          }
         </button>
       }
 
@@ -53,20 +61,47 @@
         <button
           class="floor-bar-seat"
           [class.floor-bar-seat-selected]="selectedLocationId === seat.id"
+          [class.floor-bar-seat-occupied]="accountSummaryFor(seat.id).status === 'OCUPADA'"
+          [class.floor-bar-seat-pending-payment]="accountSummaryFor(seat.id).status === 'PENDIENTE_PAGO'"
           [disabled]="isNavigating"
           [style.left.%]="seat.x"
           [style.top.%]="seat.y"
-          [attr.aria-label]="seat.label"
+          [attr.aria-label]="seat.label + ', ' + accountSummaryFor(seat.id).status"
           [attr.aria-pressed]="selectedLocationId === seat.id"
           type="button"
           (click)="selectLocation(seat)"
-        >{{ seat.label.replace('Barra ', '') }}</button>
+        >
+          <span>{{ seat.label.replace('Barra ', '') }}</span>
+          @if (accountSummaryFor(seat.id).status !== 'LIBRE') {
+            @if (accountSummaryFor(seat.id).status === 'PENDIENTE_PAGO') {
+              <span class="floor-seat-ticket" aria-hidden="true">▤</span>
+            }
+            <span class="floor-seat-total">{{ formatPrice(accountSummaryFor(seat.id).totalCents) }}</span>
+          }
+        </button>
       }
 
       <span class="floor-entrance">Entrada</span>
     </div>
+    <p class="floor-plan-legend">
+      <span><i class="floor-legend-free"></i>Libre</span>
+      <span><i class="floor-legend-occupied"></i>Ocupada</span>
+      <span><i class="floor-legend-pending"></i>Pendiente de pago</span>
+    </p>
 
     </section>
   </main>
   <app-waiter-brand-footer />
 </div>
+
+@if (selectedAccount) {
+  <app-table-account-dialog
+    [account]="selectedAccount"
+    [message]="accountMessage"
+    [errorMessage]="accountErrorMessage"
+    (closed)="closeAccountPanel()"
+    (addOrder)="addOrderToAccount()"
+    (printAccount)="printAccountTicket()"
+    (releaseAccount)="releaseAccount()"
+  />
+}

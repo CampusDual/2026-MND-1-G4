@@ -268,9 +268,13 @@ export class OrderComponent implements OnInit {
     this.router.navigate(['/main/waiter/location']);
   }
 
-  finishTurn(): void {
-    this.sessionService.clear();
-    this.router.navigate(['/main/waiter']);
+  finishOrder(): void {
+    if (!this.receipt || this.receipt.status === 'posUnavailable' || this.isRetrying) {
+      return;
+    }
+    this.sessionService.clearCustomer();
+    this.sessionService.clearLocation();
+    this.router.navigate(['/main/waiter/location']);
   }
 
   private rewardProductId(rewardId: string): string {

@@ -1,0 +1,174 @@
+.table-account-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(30 30 30 / 48%);
+}
+
+.table-account-dialog {
+  box-sizing: border-box;
+  display: flex;
+  width: min(640px, 100%);
+  max-height: min(90vh, 820px);
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-dialog);
+}
+
+.table-account-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.table-account-header .waiter-eyebrow {
+  margin-bottom: 0.15rem;
+}
+
+.table-account-header h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.table-account-close {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.table-account-meta {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border-radius: 10px;
+  background: var(--brand-soft);
+}
+
+.table-account-meta p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.table-account-rounds {
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  gap: 0.75rem;
+  overflow-y: auto;
+}
+
+.table-account-round {
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.table-account-round h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.table-account-round h3 span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.table-account-round dl {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.table-account-round dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.table-account-round dd {
+  flex: 0 0 auto;
+  margin: 0;
+  font-weight: 700;
+}
+
+.table-account-round .table-account-discount {
+  padding-left: 1rem;
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.table-account-discount dt span {
+  color: var(--muted);
+}
+
+.table-account-round .table-account-round-total {
+  margin-top: 0.25rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--border);
+  font-weight: 700;
+}
+
+.table-account-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  font-size: 1.15rem;
+}
+
+.table-account-message,
+.table-account-error {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.table-account-message {
+  color: var(--secondary);
+}
+
+.table-account-error {
+  color: var(--error);
+}
+
+.table-account-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.table-account-actions .waiter-button {
+  min-height: 48px;
+  padding: 0.5rem;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 560px) {
+  .table-account-dialog {
+    padding: 1rem;
+  }
+
+  .table-account-actions {
+    grid-template-columns: 1fr;
+  }
+}

@@ -7,6 +7,10 @@ import {
   CustomerRegistration,
   DistributorBrand,
   FloorLocation,
+  LocationAccount,
+  LocationAccountRound,
+  LocationAccountSummary,
+  LocationAccountStatus,
   OrderDiscountLine,
   OrderLineInput,
   OrderQuote,
@@ -163,10 +167,15 @@ export class WaiterDataService {
   ];
 
   private readonly receipts = new Map<string, OrderReceipt>();
+  private readonly locationAccounts = new Map<string, LocationAccount>();
+  private readonly locationAccountStatuses = new Map<string, LocationAccountStatus>();
   private nextCustomerNumber: number = 3;
   private nextOrderNumber: number = 1;
 
   constructor() {
+    for (const location of this.floorLocations) {
+      this.locationAccountStatuses.set(location.id, 'LIBRE');
+    }
     const yesterday: Date = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
     yesterday.setHours(9, 0, 0, 0);
@@ -197,6 +206,47 @@ export class WaiterDataService {
 
   getTakeawayLocation(): WaiterLocation {
     return { ...this.takeawayLocation };
+  }
+
+  /** Devuelve el estado y el importe acumulado de una mesa o taburete. */
+  getLocationAccountSummary(locationId: string): LocationAccountSummary {
+    const status: LocationAccountStatus | undefined = this.locationAccountStatuses.get(locationId);
+    if (status === undefined) {
+      throw new Error('No se encuentra la ubicación seleccionada.');
+    }
+    return {
+      status,
+      totalCents: this.locationAccounts.get(locationId)?.totalCents ?? 0
+    };
+  }
+
+  /** Devuelve una copia de la cuenta abierta de una ubicación. */
+  getLocationAccount(locationId: string): LocationAccount | null {
+    if (!this.locationAccountStatuses.has(locationId)) {
+      throw new Error('No se encuentra la ubicación seleccionada.');
+    }
+    const account: LocationAccount | undefined = this.locationAccounts.get(locationId);
+    return account ? this.copyLocationAccount(account) : null;
+  }
+
+  /** Simula la impresión del ticket de cuenta y cambia su estado a pendiente de pago. */
+  printLocationAccount(locationId: string): Observable<void> {
+    const account: LocationAccount | undefined = this.locationAccounts.get(locationId);
+    if (!account) {
+      return throwError(() => new Error('No hay una cuenta abierta para esta ubicación.'));
+    }
+    account.status = 'PENDIENTE_PAGO';
+    this.locationAccountStatuses.set(locationId, 'PENDIENTE_PAGO');
+    return of(void 0);
+  }
+
+  /** Libera una ubicación con cuenta abierta. */
+  releaseLocationAccount(locationId: string): void {
+    if (!this.locationAccounts.has(locationId)) {
+      throw new Error('No hay una cuenta abierta para liberar en esta ubicación.');
+    }
+    this.locationAccounts.delete(locationId);
+    this.locationAccountStatuses.set(locationId, 'LIBRE');
   }
 
   getBakeryStock(): BakeryStockItem[] {
@@ -511,6 +561,12 @@ export class WaiterDataService {
     if (request.customerId && !customer) {
       return throwError(() => new Error('No se encuentra el cliente seleccionado.'));
     }
+    const openAccount: LocationAccount | undefined = location.kind === 'takeaway'
+      ? undefined
+      : this.locationAccounts.get(location.id);
+    if (openAccount && openAccount.customer?.id !== (customer?.id ?? null)) {
+      return throwError(() => new Error('La cuenta abierta pertenece a otro cliente.'));
+    }
 
     let quote: OrderQuote;
     try {
@@ -548,6 +604,9 @@ export class WaiterDataService {
       status: store.posAvailable ? 'sent' : 'posUnavailable'
     };
     this.receipts.set(receipt.id, receipt);
+    if (location.kind !== 'takeaway') {
+      this.addLocationAccountRound(location, waiter, customer, receipt);
+    }
     return of(receipt);
   }
 
@@ -628,6 +687,59 @@ export class WaiterDataService {
         ...line,
         discounts: line.discounts.map((discount: OrderDiscountLine) => ({ ...discount }))
       }))
+    };
+  }
+
+  private addLocationAccountRound(
+    location: FloorLocation,
+    waiter: Waiter,
+    customer: Customer | null,
+    receipt: OrderReceipt
+  ): void {
+    const account: LocationAccount | undefined = this.locationAccounts.get(location.id);
+    const round: LocationAccountRound = {
+      receipt: this.copyReceipt(receipt),
+      createdAt: new Date().toISOString()
+    };
+    if (account) {
+      account.status = 'OCUPADA';
+      account.customer = customer ? this.copyCustomer(customer) : null;
+      account.rounds.push(round);
+      account.totalCents += receipt.totalCents;
+      this.locationAccountStatuses.set(location.id, 'OCUPADA');
+      return;
+    }
+
+    this.locationAccounts.set(location.id, {
+      location: { ...location },
+      status: 'OCUPADA',
+      customer: customer ? this.copyCustomer(customer) : null,
+      waiter: { ...waiter },
+      openedAt: new Date().toISOString(),
+      rounds: [round],
+      totalCents: receipt.totalCents
+    });
+    this.locationAccountStatuses.set(location.id, 'OCUPADA');
+  }
+
+  private copyLocationAccount(account: LocationAccount): LocationAccount {
+    return {
+      ...account,
+      location: { ...account.location },
+      customer: account.customer ? this.copyCustomer(account.customer) : null,
+      waiter: { ...account.waiter },
+      rounds: account.rounds.map((round: LocationAccountRound) => ({
+        ...round,
+        receipt: this.copyReceipt(round.receipt)
+      }))
+    };
+  }
+
+  private copyReceipt(receipt: OrderReceipt): OrderReceipt {
+    return {
+      ...receipt,
+      location: { ...receipt.location },
+      quote: this.copyQuote(receipt.quote)
     };
   }
 

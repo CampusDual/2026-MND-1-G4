@@ -171,3 +171,25 @@ export interface OrderReceipt {
   customerPointsAfterOrder: number | null;
   status: 'sent' | 'posUnavailable';
 }
+
+export type LocationAccountStatus = 'LIBRE' | 'OCUPADA' | 'PENDIENTE_PAGO';
+
+export interface LocationAccountRound {
+  receipt: OrderReceipt;
+  createdAt: string;
+}
+
+export interface LocationAccount {
+  location: FloorLocation;
+  status: Exclude<LocationAccountStatus, 'LIBRE'>;
+  customer: Customer | null;
+  waiter: Waiter;
+  openedAt: string;
+  rounds: LocationAccountRound[];
+  totalCents: number;
+}
+
+export interface LocationAccountSummary {
+  status: LocationAccountStatus;
+  totalCents: number;
+}
