@@ -16,11 +16,6 @@
   font-size: 15px;
 }
 
-.day-stock-confirmed {
-  margin: 0 0 1rem;
-  font-weight: 700;
-}
-
 .day-stock-unconfirmed-dot {
   position: absolute;
   top: 5px;
@@ -50,9 +45,12 @@
 }
 
 .day-stock-modal {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   width: min(680px, 100%);
-  max-height: min(90vh, 900px);
-  overflow: auto;
+  max-height: calc(100vh - 2rem);
+  overflow: hidden;
   padding: clamp(1rem, 3vw, 1.5rem);
   border-radius: 1rem;
   background: var(--surface);
@@ -62,6 +60,7 @@
 
 .day-stock-modal-header {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
@@ -87,19 +86,35 @@
 
 .day-stock-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.day-stock-content {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
 }
 
 .day-stock-row {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.65rem 0;
+  min-height: 56px;
+  padding: 0.25rem 0;
   border-bottom: 1px solid var(--border);
 }
 
+.day-stock-row > div:first-child {
+  min-width: 0;
+}
+
 .day-stock-row h3 {
+  overflow: hidden;
   font-size: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .day-stock-empty {
@@ -109,13 +124,14 @@
 
 .day-stock-quantity {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 .day-stock-quantity button {
-  width: 56px;
-  height: 56px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--border);
   border-radius: 0.7rem;
   background: var(--surface);
@@ -130,28 +146,64 @@
   cursor: not-allowed;
 }
 
-.day-stock-quantity span {
-  min-width: 2rem;
+.day-stock-quantity input {
+  box-sizing: border-box;
+  width: 64px;
+  height: 44px;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  background: var(--surface);
+  color: var(--text);
   text-align: center;
   font-size: 1.2rem;
   font-weight: 800;
 }
 
+.day-stock-quantity input[type="number"]::-webkit-outer-spin-button,
+.day-stock-quantity input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.day-stock-quantity input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.day-stock-quantity input.day-stock-quantity-invalid {
+  border-color: var(--error);
+  color: var(--error);
+}
+
 .day-stock-waiter-label {
   display: block;
-  margin: 1rem 0 0.4rem;
+  margin: 0 0 0.4rem;
   font-weight: 700;
 }
 
+.day-stock-footer {
+  flex: 0 0 auto;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.day-stock-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
 .day-stock-confirm-button {
-  width: 100%;
-  margin-top: 0.75rem;
+  flex: 1;
+  margin: 0;
 }
 
 .day-stock-history-toggle {
-  display: block;
-  min-height: 56px;
-  margin: 1rem auto 0;
+  display: inline-block;
+  flex: 0 0 auto;
+  min-height: 44px;
+  margin: 0;
   padding: 0.4rem;
   border: 0;
   background: transparent;
@@ -163,7 +215,7 @@
 }
 
 .day-stock-history {
-  margin-top: 0.75rem;
+  margin: 0.75rem 0;
   padding-top: 0.75rem;
   border-top: 1px solid var(--border);
 }

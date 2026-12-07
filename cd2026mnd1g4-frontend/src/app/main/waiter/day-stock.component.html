@@ -25,67 +25,88 @@
           <button class="day-stock-close" type="button" aria-label="Cerrar" (click)="closeModal()">×</button>
         </header>
 
-        @if (todayConfirmation) {
-          <p class="day-stock-confirmed" role="status">{{ confirmationMessage }}</p>
-        }
+        <div class="day-stock-content">
+          @if (todayConfirmation) {
+            <p class="day-stock-confirmed" role="status">{{ confirmationMessage }}</p>
+          }
 
-        <div class="day-stock-list">
-          @for (item of stockItems; track item.productId) {
-            <article class="day-stock-row">
-              <div>
-                <h3>{{ item.productName }}</h3>
-                @if (draftQuantities[item.productId] === 0) {
-                  <p class="day-stock-empty">Agotado</p>
-                }
-              </div>
-              <div class="day-stock-quantity" [attr.aria-label]="'Unidades de ' + item.productName">
-                <button
-                  type="button"
-                  [attr.aria-label]="'Quitar una unidad de ' + item.productName"
-                  [disabled]="draftQuantities[item.productId] === 0"
-                  (click)="changeQuantity(item.productId, -1)"
-                >−</button>
-                <span aria-live="polite">{{ draftQuantities[item.productId] }}</span>
-                <button
-                  type="button"
-                  [attr.aria-label]="'Añadir una unidad de ' + item.productName"
-                  (click)="changeQuantity(item.productId, 1)"
-                >+</button>
-              </div>
-            </article>
+          <div class="day-stock-list">
+            @for (item of stockItems; track item.productId; let index = $index) {
+              <article class="day-stock-row">
+                <div>
+                  <h3>{{ item.productName }}</h3>
+                  @if (draftQuantities[item.productId] === 0) {
+                    <p class="day-stock-empty">Agotado</p>
+                  }
+                </div>
+                <div class="day-stock-quantity" [attr.aria-label]="'Unidades de ' + item.productName">
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Quitar una unidad de ' + item.productName"
+                    [disabled]="draftQuantities[item.productId] === 0"
+                    (click)="changeQuantity(item.productId, -1)"
+                  >−</button>
+                  <input
+                    #quantityInput
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="999"
+                    step="1"
+                    [value]="draftQuantities[item.productId]"
+                    [class.day-stock-quantity-invalid]="invalidQuantityIds[item.productId]"
+                    [attr.aria-label]="'Unidades de ' + item.productName"
+                    [attr.aria-invalid]="invalidQuantityIds[item.productId] ? 'true' : null"
+                    (focus)="selectQuantity($event)"
+                    (click)="selectQuantity($event)"
+                    (input)="updateQuantity(item.productId, $event)"
+                    (blur)="validateQuantity(item.productId, $event)"
+                    (keydown.enter)="focusNextQuantity(index, $event)"
+                  />
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Añadir una unidad de ' + item.productName"
+                    (click)="changeQuantity(item.productId, 1)"
+                  >+</button>
+                </div>
+              </article>
+            }
+          </div>
+
+          @if (isHistoryVisible) {
+            <section class="day-stock-history" aria-label="Historial de confirmaciones">
+              @for (confirmation of stockHistory; track confirmation.id) {
+                <article class="day-stock-history-record">
+                  <h3>{{ confirmation.confirmedAt | date:'dd/MM/yyyy' }} · {{ formatTime(confirmation.confirmedAt) }} · {{ confirmation.waiterName }}</h3>
+                  <ul>
+                    @for (item of stockItems; track item.productId) {
+                      <li>{{ item.productName }}: {{ confirmation.quantities[item.productId] }}</li>
+                    }
+                  </ul>
+                </article>
+              } @empty {
+                <p>No hay confirmaciones anteriores.</p>
+              }
+            </section>
           }
         </div>
 
-        <p class="day-stock-waiter-label">Actualiza: {{ currentWaiter?.name }}</p>
+        <footer class="day-stock-footer">
+          <p class="day-stock-waiter-label">Actualiza: {{ currentWaiter?.name }}</p>
 
-        @if (errorMessage) {
-          <p class="day-stock-error" role="alert">{{ errorMessage }}</p>
-        }
+          @if (errorMessage) {
+            <p class="day-stock-error" role="alert">{{ errorMessage }}</p>
+          }
 
-        <button class="waiter-button day-stock-confirm-button" type="button" [disabled]="!currentWaiter" (click)="confirmStock()">
-          Confirmar vitrina
-        </button>
-
-        <button class="day-stock-history-toggle" type="button" (click)="isHistoryVisible = !isHistoryVisible">
-          {{ isHistoryVisible ? 'Ocultar historial' : 'Ver historial' }}
-        </button>
-
-        @if (isHistoryVisible) {
-          <section class="day-stock-history" aria-label="Historial de confirmaciones">
-            @for (confirmation of stockHistory; track confirmation.id) {
-              <article class="day-stock-history-record">
-                <h3>{{ confirmation.confirmedAt | date:'dd/MM/yyyy' }} · {{ formatTime(confirmation.confirmedAt) }} · {{ confirmation.waiterName }}</h3>
-                <ul>
-                  @for (item of stockItems; track item.productId) {
-                    <li>{{ item.productName }}: {{ confirmation.quantities[item.productId] }}</li>
-                  }
-                </ul>
-              </article>
-            } @empty {
-              <p>No hay confirmaciones anteriores.</p>
-            }
-          </section>
-        }
+          <div class="day-stock-footer-actions">
+            <button #confirmButton class="waiter-button day-stock-confirm-button" type="button" [disabled]="!currentWaiter" (click)="confirmStock()">
+              Confirmar vitrina
+            </button>
+            <button class="day-stock-history-toggle" type="button" (click)="isHistoryVisible = !isHistoryVisible">
+              {{ isHistoryVisible ? 'Ocultar historial' : 'Ver historial' }}
+            </button>
+          </div>
+        </footer>
       </section>
     </div>
   }
