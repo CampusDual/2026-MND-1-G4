@@ -1,12 +1,18 @@
 import { Injectable } from '@angular/core';
 import {
-  DashboardAlert,
+  BakeryForecastItem,
+  BakeryVenueForecast,
+  CustomerSummary,
+  DashboardForecast,
   DashboardMetric,
   DashboardMetricKey,
   DashboardSnapshot,
+  ForecastSalesPoint,
+  ForecastVenue,
   ManagerOrder,
   VenueMetricValue
 } from './manager.models';
+import { DemoCustomer } from '../waiter/demo-data/demo-data.models';
 import { Product, Store } from '../waiter/models/waiter.models';
 import { WaiterDataService } from '../waiter/waiter-data.service';
 
@@ -16,9 +22,20 @@ interface MetricTotals {
   identifiedOrders: number;
 }
 
-/** Calcula las métricas y alertas del panel a partir de los pedidos compartidos. */
+interface SalesPeriod {
+  current: number;
+  typicalAtThisTime: number;
+  projected: number;
+  target: number;
+  changePercent: number;
+}
+
+/** Calcula los indicadores y el contexto diario del panel del gerente. */
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
+  private readonly openingHour: number = 7;
+  private readonly closingHour: number = 20;
+
   constructor(private readonly dataService: WaiterDataService) {}
 
   getSnapshot(storeId: string | null, now: Date = new Date()): DashboardSnapshot {
@@ -27,29 +44,33 @@ export class DashboardService {
       ? activeStores.filter((store: Store) => store.id === storeId)
       : activeStores;
     const orders: ManagerOrder[] = this.dataService.getDashboardOrders();
-    const todayOrders: ManagerOrder[] = this.ordersForDate(orders, now, relevantStores);
+    const todayOrders: ManagerOrder[] = this.ordersForDate(orders, now, relevantStores)
+      .filter((order: ManagerOrder) => new Date(order.createdAt) <= now);
     const previousDate: Date = new Date(now);
     previousDate.setDate(now.getDate() - 7);
     const previousOrders: ManagerOrder[] = this.ordersForDate(orders, previousDate, relevantStores);
+    const forecastByVenue: ForecastVenue[] = relevantStores.map((store: Store) => {
+      const period: SalesPeriod = this.salesPeriod(store, orders, now);
+      return {
+        storeId: store.id,
+        storeName: store.name,
+        currentSalesCents: period.current,
+        typicalSalesAtThisTimeCents: period.typicalAtThisTime,
+        projectedSalesCents: period.projected,
+        targetSalesCents: period.target,
+        changePercent: period.changePercent,
+        hourlySales: this.hourlySales(store, orders, now)
+      };
+    });
+    const forecast: DashboardForecast = this.aggregateForecast(forecastByVenue);
 
     return {
       metrics: this.buildMetrics(relevantStores, todayOrders, previousOrders),
-      orders: todayOrders.slice(0, 8),
-      alerts: this.getAlerts(storeId, now, orders, relevantStores)
+      todayOrders,
+      forecast,
+      bakery: this.getBakeryForecast(relevantStores, now),
+      customers: this.getCustomerSummary(relevantStores, orders, todayOrders, now)
     };
-  }
-
-  getAlertCount(storeId: string | null, now: Date = new Date()): number {
-    const activeStores: Store[] = this.dataService.getActiveStores();
-    const relevantStores: Store[] = storeId
-      ? activeStores.filter((store: Store) => store.id === storeId)
-      : activeStores;
-    return this.getAlerts(
-      storeId,
-      now,
-      this.dataService.getDashboardOrders(),
-      relevantStores
-    ).length;
   }
 
   private buildMetrics(
@@ -91,99 +112,234 @@ export class DashboardService {
     });
   }
 
-  private getAlerts(
-    storeId: string | null,
-    now: Date,
-    orders: ManagerOrder[],
-    stores: Store[]
-  ): DashboardAlert[] {
-    const activeStoreIds: Set<string> = new Set(stores.map((store: Store) => store.id));
-    const todayErrors: DashboardAlert[] = this.ordersForDate(orders, now, stores)
-      .filter((order: ManagerOrder) => order.status === 'TPV_ERROR')
-      .map((order: ManagerOrder) => ({
-        id: `tpv-${order.id}`,
-        type: 'TPV_ERROR',
-        title: `Pedido con error de TPV · ${order.storeName}`,
-        description: `${order.waiterName} · ${this.formatTime(order.createdAt)}`,
-        storeId: order.storeId,
-        createdAt: order.createdAt
-      }));
-
-    const lowSalesAlerts: DashboardAlert[] = this.lowSalesAlerts(
-      storeId,
-      now,
-      orders,
-      stores,
-      activeStoreIds
+  private salesPeriod(store: Store, orders: ManagerOrder[], now: Date): SalesPeriod {
+    const comparableDays: Date[] = [7, 14, 21, 28].map((daysAgo: number) => {
+      const date: Date = new Date(now);
+      date.setDate(now.getDate() - daysAgo);
+      return date;
+    });
+    const comparableSales: number[] = comparableDays.map((date: Date) => {
+      const dayOrders: ManagerOrder[] = this.ordersForDate(orders, date, [store]);
+      return this.salesUntil(dayOrders, now);
+    });
+    const comparableTotals: number[] = comparableDays.map((date: Date) =>
+      this.salesUntil(this.ordersForDate(orders, date, [store]), null)
     );
-    return [...todayErrors, ...lowSalesAlerts];
+    const target: number = this.average(comparableTotals);
+    const averageSalesAtThisTime: number = this.average(comparableSales);
+    const averageProgress: number = target === 0 ? 0 : averageSalesAtThisTime / target;
+    const current: number = this.salesUntil(
+      this.ordersForDate(orders, now, [store]).filter(
+        (order: ManagerOrder) => new Date(order.createdAt) <= now
+      ),
+      null
+    );
+    const projected: number = averageProgress > 0 ? current / averageProgress : current;
+
+    return {
+      current,
+      typicalAtThisTime: averageSalesAtThisTime,
+      projected,
+      target,
+      changePercent: this.variationPercent(projected, target)
+    };
   }
 
-  private lowSalesAlerts(
-    storeId: string | null,
-    now: Date,
-    orders: ManagerOrder[],
-    stores: Store[],
-    activeStoreIds: Set<string>
-  ): DashboardAlert[] {
-    const products: Product[] = this.dataService.getProductsSnapshot();
-    const endDate: Date = new Date(now);
-    endDate.setHours(23, 59, 59, 999);
-    const startDate: Date = new Date(now);
-    startDate.setDate(now.getDate() - 6);
-    startDate.setHours(0, 0, 0, 0);
-    const weekOrders: ManagerOrder[] = orders.filter((order: ManagerOrder) => {
-      const createdAt: Date = new Date(order.createdAt);
-      return activeStoreIds.has(order.storeId)
-        && createdAt >= startDate
-        && createdAt <= endDate
-        && (!storeId || order.storeId === storeId);
-    });
-    const targetStores: Store[] = storeId
-      ? stores.filter((store: Store) => store.id === storeId)
-      : stores;
-    const alerts: DashboardAlert[] = [];
+  private hourlySales(store: Store, orders: ManagerOrder[], now: Date): ForecastSalesPoint[] {
+    const endHour: number = Math.max(
+      this.openingHour,
+      Math.min(this.closingHour, this.timeOfDay(now) / 60)
+    );
+    const hours: number[] = [];
+    for (let hour: number = this.openingHour; hour < Math.floor(endHour); hour += 1) {
+      hours.push(hour);
+    }
+    if (hours.length === 0 || hours[hours.length - 1] !== endHour) {
+      hours.push(endHour);
+    }
 
-    for (const store of targetStores) {
-      const storeOrders: ManagerOrder[] = weekOrders.filter(
+    const comparableDates: Date[] = [7, 14, 21, 28].map((daysAgo: number) => {
+      const date: Date = new Date(now);
+      date.setDate(now.getDate() - daysAgo);
+      return date;
+    });
+    const currentDayOrders: ManagerOrder[] = this.ordersForDate(orders, now, [store])
+      .filter((order: ManagerOrder) => new Date(order.createdAt) <= now);
+    const comparableDayOrders: ManagerOrder[][] = comparableDates.map(
+      (date: Date) => this.ordersForDate(orders, date, [store])
+    );
+
+    return hours.map((hour: number) => {
+      const currentTime: Date = this.dateAtHour(now, hour);
+      const typicalSalesCents: number = this.average(comparableDayOrders.map(
+        (dayOrders: ManagerOrder[], index: number) =>
+          this.salesUntil(dayOrders, this.dateAtHour(comparableDates[index], hour))
+      ));
+      return {
+        hour,
+        currentSalesCents: this.salesUntil(currentDayOrders, currentTime),
+        typicalSalesCents
+      };
+    });
+  }
+
+  private salesUntil(orders: ManagerOrder[], time: Date | null): number {
+    return orders.reduce((sales: number, order: ManagerOrder) => {
+      const createdAt: Date = new Date(order.createdAt);
+      return sales + (time === null || this.timeOfDay(createdAt) <= this.timeOfDay(time)
+        ? order.totalCents
+        : 0);
+    }, 0);
+  }
+
+  private aggregateForecast(venues: ForecastVenue[]): DashboardForecast {
+    const currentSalesCents: number = venues.reduce(
+      (total: number, venue: ForecastVenue) => total + venue.currentSalesCents,
+      0
+    );
+    const projectedSalesCents: number = venues.reduce(
+      (total: number, venue: ForecastVenue) => total + venue.projectedSalesCents,
+      0
+    );
+    const targetSalesCents: number = venues.reduce(
+      (total: number, venue: ForecastVenue) => total + venue.targetSalesCents,
+      0
+    );
+    const hourlySales: ForecastSalesPoint[] = venues[0]?.hourlySales.map(
+      (point: ForecastSalesPoint, index: number) => ({
+        hour: point.hour,
+        currentSalesCents: venues.reduce(
+          (total: number, venue: ForecastVenue) =>
+            total + (venue.hourlySales[index]?.currentSalesCents ?? 0),
+          0
+        ),
+        typicalSalesCents: venues.reduce(
+          (total: number, venue: ForecastVenue) =>
+            total + (venue.hourlySales[index]?.typicalSalesCents ?? 0),
+          0
+        )
+      })
+    ) ?? [];
+
+    return {
+      currentSalesCents,
+      projectedSalesCents,
+      targetSalesCents,
+      changePercent: this.variationPercent(projectedSalesCents, targetSalesCents),
+      progressPercent: targetSalesCents === 0 ? 0 : currentSalesCents / targetSalesCents * 100,
+      projectedProgressPercent: targetSalesCents === 0 ? 0 : projectedSalesCents / targetSalesCents * 100,
+      hourlySales,
+      byVenue: venues
+    };
+  }
+
+  private getBakeryForecast(stores: Store[], now: Date): BakeryVenueForecast[] {
+    const elapsedHours: number = Math.max(
+      0.25,
+      Math.min(this.closingHour - this.openingHour, this.timeOfDay(now) / 60 - this.openingHour)
+    );
+    const remainingHours: number = Math.max(0, this.closingHour - this.timeOfDay(now) / 60);
+    const products: Product[] = this.dataService.getProductsSnapshot().filter(
+      (product: Product) => product.category === 'pastry'
+    );
+    return stores.map((store: Store): BakeryVenueForecast => {
+      const items: BakeryForecastItem[] = this.dataService
+        .getBakeryStockSnapshot(store.id)
+        .map((stock): BakeryForecastItem => {
+        const product: Product | undefined = products.find(
+          (candidate: Product) => candidate.id === stock.productId
+        );
+        if (!product) {
+          throw new Error(`No se encuentra el producto de vitrina ${stock.productId}.`);
+        }
+        const expectedFutureSales: number = stock.soldQuantity / elapsedHours * remainingHours;
+        return {
+          productId: stock.productId,
+          productName: stock.productName,
+          openingQuantity: stock.openingQuantity,
+          soldQuantity: stock.soldQuantity,
+          remainingQuantity: stock.quantity,
+          projectedLeftover: Math.max(0, Math.round(stock.quantity - expectedFutureSales))
+        };
+      });
+      return { storeId: store.id, storeName: store.name, items };
+    });
+  }
+
+  private getCustomerSummary(
+    stores: Store[],
+    orders: ManagerOrder[],
+    todayOrders: ManagerOrder[],
+    now: Date
+  ): CustomerSummary {
+    const customers: DemoCustomer[] = this.dataService.getDemoCustomers();
+    const byVenue = stores.map((store: Store) => {
+      const todayVenueOrders: ManagerOrder[] = todayOrders.filter(
         (order: ManagerOrder) => order.storeId === store.id
       );
-      const soldQuantities: Map<string, number> = new Map(
-        products.map((product: Product) => [product.id, 0])
-      );
-      for (const order of storeOrders) {
-        for (const line of order.lines) {
-          soldQuantities.set(
-            line.productId,
-            (soldQuantities.get(line.productId) ?? 0) + line.quantity
-          );
+      const seenToday: Set<string> = new Set();
+      for (const order of todayVenueOrders) {
+        if (order.customerId !== null) {
+          seenToday.add(order.customerId);
         }
       }
+      const newToday: number = customers.filter((customer: DemoCustomer) =>
+        customer.created_day_offset === 0 && customer.store_ids.includes(store.id)
+      ).length;
+      const vipAtRisk: number = customers.filter((customer: DemoCustomer) =>
+        customer.segment === 'VIP'
+        && customer.store_ids.includes(store.id)
+        && this.daysSinceLastVisit(customer.id, orders, [store], now) > 21
+      ).length;
+      return {
+        storeId: store.id,
+        storeName: store.name,
+        identifiedToday: seenToday.size,
+        newToday,
+        vipAtRisk
+      };
+    });
+    const relevantStoreIds: Set<string> = new Set(stores.map((store: Store) => store.id));
+    const identifiedToday: Set<string> = new Set(
+      todayOrders
+        .filter((order: ManagerOrder) => order.customerId !== null)
+        .map((order: ManagerOrder) => order.customerId)
+        .filter((customerId): customerId is string => customerId !== null)
+    );
+    return {
+      identifiedToday: identifiedToday.size,
+      newToday: customers.filter((customer: DemoCustomer) =>
+        customer.created_day_offset === 0
+        && customer.store_ids.some((storeId: string) => relevantStoreIds.has(storeId))
+      ).length,
+      vipAtRisk: customers.filter((customer: DemoCustomer) =>
+        customer.segment === 'VIP'
+        && customer.store_ids.some((storeId: string) => relevantStoreIds.has(storeId))
+        && this.daysSinceLastVisit(customer.id, orders, stores, now) > 21
+      ).length,
+      byVenue
+    };
+  }
 
-      const averageQuantity: number = [...soldQuantities.values()].reduce(
-        (total: number, quantity: number) => total + quantity,
+  private daysSinceLastVisit(
+    customerId: string,
+    orders: ManagerOrder[],
+    stores: Store[],
+    now: Date
+  ): number {
+    const lastVisit: number = orders
+      .filter((order: ManagerOrder) =>
+        order.customerId === customerId
+        && stores.some((store: Store) => store.id === order.storeId)
+        && new Date(order.createdAt) <= now
+      )
+      .reduce(
+        (latest: number, order: ManagerOrder) => Math.max(latest, new Date(order.createdAt).getTime()),
         0
-      ) / Math.max(products.length, 1);
-      const threshold: number = averageQuantity / 2;
-      for (const product of products) {
-        const quantity: number = soldQuantities.get(product.id) ?? 0;
-        if (quantity >= threshold) {
-          continue;
-        }
-        const suggestion: string = product.category === 'pastry'
-          ? 'Sugerencia: 2x1 en la última hora por ser perecedero.'
-          : 'Sugerencia: promoción de −20 %.';
-        alerts.push({
-          id: `low-sales-${store.id}-${product.id}`,
-          type: 'LOW_SALES',
-          title: `Pocas ventas: ${product.name} · ${store.name}`,
-          description: `${quantity} unidades en 7 días. ${suggestion}`,
-          storeId: store.id,
-          createdAt: null
-        });
-      }
-    }
-    return alerts;
+      );
+    return lastVisit === 0
+      ? Number.POSITIVE_INFINITY
+      : Math.floor((now.getTime() - lastVisit) / 86_400_000);
   }
 
   private ordersForDate(orders: ManagerOrder[], date: Date, stores: Store[]): ManagerOrder[] {
@@ -216,6 +372,12 @@ export class DashboardService {
     }
   }
 
+  private average(values: number[]): number {
+    return values.length === 0
+      ? 0
+      : values.reduce((total: number, value: number) => total + value, 0) / values.length;
+  }
+
   private variationPercent(current: number, previous: number): number {
     if (previous === 0) {
       return current === 0 ? 0 : 100;
@@ -223,17 +385,21 @@ export class DashboardService {
     return (current - previous) / previous * 100;
   }
 
+  private timeOfDay(date: Date): number {
+    return date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
+  }
+
+  private dateAtHour(date: Date, hour: number): Date {
+    const point: Date = new Date(date);
+    const totalMinutes: number = Math.round(hour * 60);
+    point.setHours(Math.floor(totalMinutes / 60), totalMinutes % 60, 59, 999);
+    return point;
+  }
+
   private localDateKey(date: Date): string {
     const year: number = date.getFullYear();
     const month: string = String(date.getMonth() + 1).padStart(2, '0');
     const day: string = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
-  }
-
-  private formatTime(dateTime: string): string {
-    return new Intl.DateTimeFormat('es-ES', {
-      hour: '2-digit',
-      minute: '2-digit'
-    }).format(new Date(dateTime));
   }
 }

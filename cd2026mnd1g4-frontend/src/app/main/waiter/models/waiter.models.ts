@@ -65,19 +65,26 @@ export interface CustomerRegistration {
   keyTagCode: string | null;
 }
 
-export type ProductCategory = 'coffee' | 'drink' | 'pastry' | 'food';
+export type ProductCategory = 'coffee' | 'drink' | 'pastry' | 'food' | 'dessert';
 
 export interface Product {
   id: string;
   name: string;
   category: ProductCategory;
   unitPriceCents: number;
+  costCents: number;
+  perishable: boolean;
 }
 
 export interface BakeryStockItem {
   productId: string;
   productName: string;
   quantity: number;
+}
+
+export interface BakeryStockSnapshotItem extends BakeryStockItem {
+  openingQuantity: number;
+  soldQuantity: number;
 }
 
 export interface BakeryStockConfirmation {

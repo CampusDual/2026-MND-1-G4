@@ -3,16 +3,7 @@
     <header class="manager-dashboard-heading">
       <div>
         <p class="manager-eyebrow">RESUMEN DIARIO · {{ currentDateLabel }}</p>
-        <h2>¿Qué está pasando hoy?</h2>
-      </div>
-      <div class="manager-quick-actions">
-        <span>Accesos rápidos</span>
-        <button type="button" class="manager-button manager-button-secondary" (click)="navigateTo('/main/manager/promociones/nueva')">
-          + Nueva promoción
-        </button>
-        <button type="button" class="manager-button manager-button-primary" (click)="navigateTo('/main/manager/analisis/resumen')">
-          Ver análisis <span aria-hidden="true">↗</span>
-        </button>
+        <h2>¿Qué está pasando hoy en mis locales?</h2>
       </div>
     </header>
 
@@ -41,70 +32,82 @@
     </section>
 
     <div class="manager-dashboard-panels">
-      <section class="manager-panel manager-live-orders">
+      <section class="manager-panel manager-insights-panel">
         <header class="manager-panel-heading">
           <div>
-            <h3>Pedidos en vivo</h3>
-            <p>Últimos pedidos registrados hoy</p>
+            <h3>Lo importante hoy</h3>
+            <p>{{ attentionCount }} avisos requieren atención</p>
           </div>
-          <span class="manager-live-indicator"><i></i> EN VIVO</span>
+          <span class="manager-alert-summary">{{ attentionCount }}</span>
         </header>
-        <div class="manager-orders-table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Hora</th>
-                <th>Local</th>
-                <th>Mesero</th>
-                <th>Cliente</th>
-                <th>Total</th>
-                <th>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (order of snapshot.orders; track order.id) {
-                <tr>
-                  <td>{{ formatTime(order.createdAt) }}</td>
-                  <td>{{ order.storeName }}</td>
-                  <td>{{ order.waiterName }}</td>
-                  <td>{{ order.customerName ?? 'Sin identificar' }}</td>
-                  <td class="manager-order-total">{{ formatCurrency(order.totalCents) }}</td>
-                  <td>
-                    <span class="manager-order-status" [class.manager-order-status-error]="order.status === 'TPV_ERROR'">
-                      {{ orderStatusLabel(order.status) }}
-                    </span>
-                  </td>
-                </tr>
-              } @empty {
-                <tr><td class="manager-empty-table" colspan="6">Todavía no hay pedidos hoy.</td></tr>
-              }
-            </tbody>
-          </table>
+        <div class="manager-insight-list">
+          @for (insight of insights; track insight.id) {
+            <article class="manager-insight" [class]="insightClass(insight.severity)">
+              <span class="manager-insight-icon" aria-hidden="true">{{ insightIcon(insight.severity) }}</span>
+              <div class="manager-insight-copy">
+                <p>{{ insight.message }}</p>
+                <span>{{ insight.detail }}</span>
+              </div>
+              <button
+                type="button"
+                class="manager-button manager-button-secondary"
+                (click)="navigateTo(insight.route, insight.queryParams)"
+              >{{ insight.actionLabel }}</button>
+            </article>
+          } @empty {
+            <p class="manager-all-clear"><span aria-hidden="true">✓</span> Todo en orden hoy</p>
+          }
         </div>
       </section>
 
-      <section class="manager-panel manager-alerts-panel">
+      <section class="manager-panel manager-forecast-panel">
         <header class="manager-panel-heading">
           <div>
-            <h3>Alertas</h3>
-            <p>{{ snapshot.alerts.length }} elementos que requieren atención</p>
+            <h3>Previsión de cierre</h3>
+            <p>Comparada con la media de los últimos cuatro días iguales</p>
           </div>
-          <span class="manager-alert-summary">{{ snapshot.alerts.length }}</span>
         </header>
-        <div class="manager-alert-list">
-          @for (alert of snapshot.alerts; track alert.id) {
-            <article class="manager-alert-item" [class.manager-alert-tpv]="alert.type === 'TPV_ERROR'">
-              <span class="manager-alert-symbol" aria-hidden="true">{{ alert.type === 'TPV_ERROR' ? '!' : '↘' }}</span>
-              <div>
-                <h4>{{ alert.title }}</h4>
-                <p>{{ alert.description }}</p>
-              </div>
-              @if (alert.createdAt) {
-                <time>{{ formatTime(alert.createdAt) }}</time>
+        <div class="manager-panel-content manager-forecast-content">
+          <p class="manager-forecast-message">{{ forecastMessage() }}</p>
+          <div class="manager-progress-labels">
+            <span>Ahora {{ formatCurrency(snapshot.forecast.currentSalesCents) }}</span>
+            <span>Objetivo {{ formatCurrency(snapshot.forecast.targetSalesCents) }}</span>
+          </div>
+          <div class="manager-forecast-track" [class]="forecastClass()" role="img" aria-label="Ventas actuales y previsión frente al objetivo">
+            <span class="manager-forecast-current" [style.width.%]="forecastBarWidth(snapshot.forecast.progressPercent)"></span>
+            <span class="manager-forecast-marker" [style.left.%]="forecastBarWidth(snapshot.forecast.projectedProgressPercent)"></span>
+          </div>
+          <div class="manager-forecast-legend">
+            <span><i class="manager-legend-current"></i> Hoy</span>
+            <span><i class="manager-legend-projection"></i> Día normal</span>
+          </div>
+          <div class="manager-sales-chart">
+            <svg viewBox="0 0 100 50" preserveAspectRatio="none" role="img"
+              aria-label="Ventas acumuladas de hoy comparadas con la media de los últimos cuatro días iguales">
+              <line x1="0" y1="5" x2="100" y2="5" class="manager-sales-chart-grid"></line>
+              <line x1="0" y1="25" x2="100" y2="25" class="manager-sales-chart-grid"></line>
+              <line x1="0" y1="45" x2="100" y2="45" class="manager-sales-chart-grid"></line>
+              <polyline
+                class="manager-sales-chart-typical"
+                [attr.points]="forecastLinePoints(snapshot.forecast.hourlySales, 'typicalSalesCents')"
+              ></polyline>
+              <polyline
+                class="manager-sales-chart-current"
+                [attr.points]="forecastLinePoints(snapshot.forecast.hourlySales, 'currentSalesCents')"
+              ></polyline>
+            </svg>
+            <div class="manager-sales-chart-labels">
+              <span>{{ snapshot.forecast.hourlySales.length ? forecastHourLabel(snapshot.forecast.hourlySales[0].hour) : '' }}</span>
+              <span>Hoy frente a un día normal</span>
+              <span>{{ snapshot.forecast.hourlySales.length ? forecastHourLabel(snapshot.forecast.hourlySales[snapshot.forecast.hourlySales.length - 1].hour) : '' }}</span>
+            </div>
+          </div>
+          @if (selectedVenueId === null) {
+            <div class="manager-venue-forecast-list">
+              @for (venue of snapshot.forecast.byVenue; track venue.storeId) {
+                <p><strong>{{ venue.storeName }}</strong> · {{ formatCurrency(venue.currentSalesCents) }} actual / {{ formatCurrency(venue.projectedSalesCents) }} previsto</p>
               }
-            </article>
-          } @empty {
-            <p class="manager-no-alerts">Todo está en orden. No hay alertas pendientes.</p>
+            </div>
           }
         </div>
       </section>

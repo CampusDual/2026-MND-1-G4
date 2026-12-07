@@ -18,6 +18,7 @@ export interface ManagerOrder {
   totalCents: number;
   status: ManagerOrderStatus;
   lines: ManagerOrderLine[];
+  promotionId: string | null;
 }
 
 export type DashboardMetricKey = 'sales' | 'orders' | 'averageTicket' | 'loyalty';
@@ -37,17 +38,79 @@ export interface DashboardMetric {
   byVenue: VenueMetricValue[];
 }
 
-export interface DashboardAlert {
-  id: string;
-  type: 'TPV_ERROR' | 'LOW_SALES';
-  title: string;
-  description: string;
-  storeId: string | null;
-  createdAt: string | null;
+export interface ForecastVenue {
+  storeId: string;
+  storeName: string;
+  currentSalesCents: number;
+  typicalSalesAtThisTimeCents: number;
+  projectedSalesCents: number;
+  targetSalesCents: number;
+  changePercent: number;
+  hourlySales: ForecastSalesPoint[];
+}
+
+export interface ForecastSalesPoint {
+  hour: number;
+  currentSalesCents: number;
+  typicalSalesCents: number;
+}
+
+export interface DashboardForecast {
+  currentSalesCents: number;
+  projectedSalesCents: number;
+  targetSalesCents: number;
+  changePercent: number;
+  progressPercent: number;
+  projectedProgressPercent: number;
+  hourlySales: ForecastSalesPoint[];
+  byVenue: ForecastVenue[];
+}
+
+export interface BakeryForecastItem {
+  productId: string;
+  productName: string;
+  openingQuantity: number;
+  soldQuantity: number;
+  remainingQuantity: number;
+  projectedLeftover: number;
+}
+
+export interface BakeryVenueForecast {
+  storeId: string;
+  storeName: string;
+  items: BakeryForecastItem[];
+}
+
+export interface CustomerSummary {
+  identifiedToday: number;
+  newToday: number;
+  vipAtRisk: number;
+  byVenue: {
+    storeId: string;
+    storeName: string;
+    identifiedToday: number;
+    newToday: number;
+    vipAtRisk: number;
+  }[];
 }
 
 export interface DashboardSnapshot {
   metrics: DashboardMetric[];
-  orders: ManagerOrder[];
-  alerts: DashboardAlert[];
+  todayOrders: ManagerOrder[];
+  forecast: DashboardForecast;
+  bakery: BakeryVenueForecast[];
+  customers: CustomerSummary;
+}
+
+export type InsightSeverity = 'problem' | 'opportunity' | 'good';
+
+export interface DashboardInsight {
+  id: string;
+  severity: InsightSeverity;
+  message: string;
+  detail: string;
+  actionLabel: string;
+  route: string;
+  storeId: string | null;
+  queryParams?: Record<string, string>;
 }

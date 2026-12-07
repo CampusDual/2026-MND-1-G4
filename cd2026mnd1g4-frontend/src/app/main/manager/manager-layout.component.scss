@@ -154,7 +154,7 @@
 }
 
 .manager-group-options-open {
-  max-height: 260px;
+  max-height: 300px;
   opacity: 1;
 }
 
@@ -300,6 +300,14 @@
 .manager-topbar-title h1 {
   margin: 0;
   font-size: 1.2rem;
+}
+
+.manager-topbar-question {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--siboney-topbar-muted);
+  font-size: 0.72rem;
+  line-height: 1.3;
 }
 
 .manager-topbar-actions {

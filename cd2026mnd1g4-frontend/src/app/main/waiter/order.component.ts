@@ -29,9 +29,10 @@ import { WaiterSessionService } from './waiter-session.service';
 export class OrderComponent implements OnInit {
   readonly categories: { id: ProductCategory; name: string }[] = [
     { id: 'coffee', name: 'Cafés' },
-    { id: 'drink', name: 'Bebidas' },
+    { id: 'drink', name: 'Bebidas frías' },
     { id: 'pastry', name: 'Bollería' },
-    { id: 'food', name: 'Comida' }
+    { id: 'food', name: 'Tostadas y salado' },
+    { id: 'dessert', name: 'Dulces' }
   ];
   readonly waiter: Waiter | null;
   readonly location: WaiterLocation | null;
@@ -120,7 +121,7 @@ export class OrderComponent implements OnInit {
 
   refreshBakeryStock(): void {
     this.stockByProductId = {};
-    for (const item of this.dataService.getBakeryStock()) {
+    for (const item of this.dataService.getBakeryStock(this.waiter?.storeId)) {
       this.stockByProductId[item.productId] = item.quantity;
       this.quantities[item.productId] = Math.min(
         this.quantityFor(item.productId),

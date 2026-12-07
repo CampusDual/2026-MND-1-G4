@@ -3,8 +3,16 @@ import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { combineLatest, filter } from 'rxjs';
-import { DashboardMetric, DashboardMetricKey, DashboardSnapshot } from './manager.models';
+import {
+  DashboardInsight,
+  DashboardMetric,
+  DashboardMetricKey,
+  DashboardSnapshot,
+  ForecastSalesPoint,
+  InsightSeverity
+} from './manager.models';
 import { DashboardService } from './dashboard.service';
+import { InsightService } from './insight.service';
 import { SelectedVenueService } from './selected-venue.service';
 import { WaiterDataService } from '../waiter/waiter-data.service';
 
@@ -13,8 +21,7 @@ import { WaiterDataService } from '../waiter/waiter-data.service';
   selector: 'app-manager-page',
   standalone: true,
   imports: [CommonModule],
-  templateUrl: './manager-page.component.html',
-  styleUrl: './manager-page.component.scss'
+  templateUrl: './manager-page.component.html'
 })
 export class ManagerPageComponent implements OnInit {
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
@@ -28,7 +35,24 @@ export class ManagerPageComponent implements OnInit {
     { label: 'Nueva promoción', route: '/main/manager/promociones/nueva' }
   ];
   selectedVenueId: string | null = null;
-  snapshot: DashboardSnapshot = { metrics: [], orders: [], alerts: [] };
+  snapshot: DashboardSnapshot = {
+    metrics: [],
+    todayOrders: [],
+    forecast: {
+      currentSalesCents: 0,
+      projectedSalesCents: 0,
+      targetSalesCents: 0,
+      changePercent: 0,
+      progressPercent: 0,
+      projectedProgressPercent: 0,
+      hourlySales: [],
+      byVenue: []
+    },
+    bakery: [],
+    customers: { identifiedToday: 0, newToday: 0, vipAtRisk: 0, byVenue: [] }
+  };
+  insights: DashboardInsight[] = [];
+  attentionCount: number = 0;
   readonly currentDateLabel: string = new Intl.DateTimeFormat('es-ES', {
     weekday: 'long',
     day: 'numeric',
@@ -39,6 +63,7 @@ export class ManagerPageComponent implements OnInit {
     private readonly route: ActivatedRoute,
     private readonly router: Router,
     private readonly dashboardService: DashboardService,
+    private readonly insightService: InsightService,
     private readonly dataService: WaiterDataService,
     private readonly venueService: SelectedVenueService
   ) {}
@@ -51,7 +76,7 @@ export class ManagerPageComponent implements OnInit {
       this.isHome = data['home'] === true;
       this.updatePromotionTab();
       if (this.isHome) {
-        this.snapshot = this.dashboardService.getSnapshot(this.venueService.selectedVenueId);
+        this.refreshDashboard(this.venueService.selectedVenueId);
       }
     });
 
@@ -70,7 +95,7 @@ export class ManagerPageComponent implements OnInit {
       .subscribe(([storeId]) => {
         this.selectedVenueId = storeId;
         if (this.isHome) {
-          this.snapshot = this.dashboardService.getSnapshot(storeId);
+          this.refreshDashboard(storeId);
         }
       });
   }
@@ -104,11 +129,74 @@ export class ManagerPageComponent implements OnInit {
     }).format(cents / 100);
   }
 
-  formatTime(dateTime: string): string {
-    return new Intl.DateTimeFormat('es-ES', {
-      hour: '2-digit',
-      minute: '2-digit'
-    }).format(new Date(dateTime));
+  formatPercent(value: number): string {
+    return `${Math.abs(value).toFixed(0)} %`;
+  }
+
+  forecastMessage(): string {
+    const change: number = this.snapshot.forecast.changePercent;
+    const direction: string = change >= 0 ? 'más' : 'menos';
+    const weekday: string = new Intl.DateTimeFormat('es-ES', { weekday: 'long' })
+      .format(new Date(Date.now() - 7 * 86_400_000))
+      .toLowerCase();
+    return `Si seguimos a este ritmo, cerraremos con ${this.formatCurrency(
+      this.snapshot.forecast.projectedSalesCents
+    )}: un ${this.formatPercent(change)} ${direction} que el ${weekday} pasado`;
+  }
+
+  forecastClass(): string {
+    return this.snapshot.forecast.changePercent > 0
+      ? 'manager-forecast-positive'
+      : 'manager-forecast-warning';
+  }
+
+  forecastBarWidth(value: number): number {
+    return Math.max(0, Math.min(100, value));
+  }
+
+  forecastLinePoints(
+    points: ForecastSalesPoint[],
+    valueKey: 'currentSalesCents' | 'typicalSalesCents'
+  ): string {
+    if (points.length === 0) {
+      return '';
+    }
+    const maxValue: number = Math.max(
+      1,
+      ...points.flatMap((point: ForecastSalesPoint) => [
+        point.currentSalesCents,
+        point.typicalSalesCents
+      ])
+    );
+    const firstHour: number = points[0].hour;
+    const elapsedHours: number = points[points.length - 1].hour - firstHour;
+    return points.map((point: ForecastSalesPoint) => {
+      const x: number = elapsedHours === 0 ? 100 : (point.hour - firstHour) / elapsedHours * 100;
+      const y: number = 45 - point[valueKey] / maxValue * 40;
+      return `${x.toFixed(2)},${y.toFixed(2)}`;
+    }).join(' ');
+  }
+
+  forecastHourLabel(hour: number): string {
+    const totalMinutes: number = Math.round(hour * 60);
+    return `${String(Math.floor(totalMinutes / 60)).padStart(2, '0')}:${String(
+      totalMinutes % 60
+    ).padStart(2, '0')}`;
+  }
+
+  insightIcon(severity: InsightSeverity): string {
+    switch (severity) {
+      case 'problem':
+        return '!';
+      case 'opportunity':
+        return '↗';
+      case 'good':
+        return '✓';
+    }
+  }
+
+  insightClass(severity: InsightSeverity): string {
+    return `manager-insight-${severity}`;
   }
 
   variationLabel(metric: DashboardMetric): string {
@@ -130,12 +218,14 @@ export class ManagerPageComponent implements OnInit {
     return metric.changePercent > 0 ? 'manager-variation-positive' : 'manager-variation-negative';
   }
 
-  orderStatusLabel(status: string): string {
-    return status === 'TPV_ERROR' ? 'TPV_ERROR' : 'Enviado';
+  navigateTo(path: string, queryParams?: Record<string, string>): void {
+    this.router.navigate([path], { queryParams });
   }
 
-  navigateTo(path: string): void {
-    this.router.navigate([path]);
+  private refreshDashboard(storeId: string | null): void {
+    this.snapshot = this.dashboardService.getSnapshot(storeId);
+    this.insights = this.insightService.getInsights(this.snapshot);
+    this.attentionCount = this.insightService.getAlertCount(this.snapshot);
   }
 
   private updatePromotionTab(): void {

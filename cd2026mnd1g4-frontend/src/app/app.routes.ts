@@ -32,6 +32,7 @@ export const routes: Routes = [
 							{ path: 'resumen', component: ManagerPageComponent, data: { title: 'Resumen', scope: 'venue' } },
 							{ path: 'ventas', component: ManagerPageComponent, data: { title: 'Ventas', scope: 'venue' } },
 							{ path: 'fidelizacion', component: ManagerPageComponent, data: { title: 'Fidelización', scope: 'venue' } },
+							{ path: 'compras-merma', component: ManagerPageComponent, data: { title: 'Compras y merma', scope: 'venue' } },
 							{ path: 'equipo', component: ManagerPageComponent, data: { title: 'Equipo', scope: 'venue' } },
 							{ path: 'comparar-locales', component: ManagerPageComponent, data: { title: 'Comparar locales', scope: 'venue' } }
 						]
@@ -48,6 +49,13 @@ export const routes: Routes = [
 					{ path: 'clientes', component: ManagerPageComponent, data: { title: 'Clientes', scope: 'global' } },
 					{ path: 'carta', component: ManagerPageComponent, data: { title: 'Carta y productos', scope: 'global' } },
 					{ path: 'vitrina', component: ManagerPageComponent, data: { title: 'Vitrina del día', scope: 'venue' } },
+					{
+						path: 'compras',
+						children: [
+							{ path: 'pedidos-proveedores', component: ManagerPageComponent, data: { title: 'Pedidos a proveedores', scope: 'venue' } },
+							{ path: 'proveedores', component: ManagerPageComponent, data: { title: 'Proveedores', scope: 'global' } }
+						]
+					},
 					{ path: 'meseros', component: ManagerPageComponent, data: { title: 'Meseros', scope: 'venue' } },
 					{ path: 'locales', component: ManagerPageComponent, data: { title: 'Locales y dispositivos', scope: 'venue' } },
 					{ path: 'configuracion', component: ManagerPageComponent, data: { title: 'Configuración', scope: 'global' } }

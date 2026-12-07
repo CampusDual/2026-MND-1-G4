@@ -34,7 +34,7 @@ export class DayStockComponent {
   }
 
   get todayConfirmation(): BakeryStockConfirmation | null {
-    return this.dataService.getTodayBakeryStockConfirmation();
+    return this.dataService.getTodayBakeryStockConfirmation(this.currentWaiter?.storeId);
   }
 
   get confirmationMessage(): string {
@@ -47,7 +47,7 @@ export class DayStockComponent {
   openModal(): void {
     this.errorMessage = '';
     this.isHistoryVisible = false;
-    this.stockItems = this.dataService.getBakeryStock();
+    this.stockItems = this.dataService.getBakeryStock(this.currentWaiter?.storeId);
     this.stockHistory = this.dataService.getBakeryStockConfirmations();
     this.draftQuantities = {};
     this.clearInvalidQuantityTimers();

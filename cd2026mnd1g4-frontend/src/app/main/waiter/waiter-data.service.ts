@@ -1,9 +1,28 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import { ManagerOrder, ManagerOrderLine, ManagerOrderStatus } from '../manager/manager.models';
+import { DEMO_CUSTOMERS } from './demo-data/customer.data';
+import { DEMO_CUSTOMER_ORDERS } from './demo-data/customer-order.data';
+import { DEMO_ORDER_LINES } from './demo-data/order-line.data';
+import { DEMO_PRODUCTS } from './demo-data/product.data';
+import { DEMO_PROMOTIONS } from './demo-data/promotion.data';
+import { DEMO_REWARDS } from './demo-data/reward.data';
+import { DEMO_SHOWCASE_STOCK } from './demo-data/showcase-stock.data';
+import { DEMO_SUPPLIERS } from './demo-data/supplier.data';
+import { DEMO_SUPPLIER_ORDERS } from './demo-data/supplier-order.data';
+import { DEMO_VENUES } from './demo-data/venue.data';
+import { DEMO_WAITERS } from './demo-data/waiter.data';
+import {
+  DemoCustomer,
+  DemoProduct,
+  DemoShowcaseStock,
+  DemoSupplier,
+  DemoSupplierOrder
+} from './demo-data/demo-data.models';
 import {
   BakeryStockConfirmation,
   BakeryStockItem,
+  BakeryStockSnapshotItem,
   Customer,
   CustomerRegistration,
   DistributorBrand,
@@ -50,16 +69,18 @@ export class WaiterDataService {
     }
   };
 
-  private readonly waiters: Waiter[] = [
-    { id: 'waiter-lucia', name: 'Lucía', storeId: 'store-main' },
-    { id: 'waiter-andres', name: 'Andrés', storeId: 'store-main' },
-    { id: 'waiter-marta', name: 'Marta', storeId: 'store-outage' }
-  ];
+  private readonly waiters: Waiter[] = DEMO_WAITERS.map((waiter) => ({
+    id: waiter.id,
+    name: waiter.name,
+    storeId: waiter.store_id
+  }));
 
-  private readonly stores: Store[] = [
-    { id: 'store-main', name: 'Rúa Nova', active: true, posAvailable: true },
-    { id: 'store-outage', name: 'Calle Ferrol', active: true, posAvailable: false }
-  ];
+  private readonly stores: Store[] = DEMO_VENUES.map((venue) => ({
+    id: venue.id,
+    name: venue.name,
+    active: venue.active,
+    posAvailable: venue.pos_available
+  }));
 
   private readonly floorLocations: FloorLocation[] = [
     { id: 'table-1', label: 'Mesa 1', kind: 'table', x: 14, y: 22, shape: 'round', seats: 2 },
@@ -87,47 +108,30 @@ export class WaiterDataService {
     kind: 'takeaway'
   };
 
-  private readonly customers: Customer[] = [
-    {
-      id: 'customer-carmen',
-      fullName: 'Carmen López',
-      phone: '600111222',
-      email: null,
-      keyTagCode: 'NFC-0001',
-      points: 120,
-      favoriteProductNames: ['Croissant', 'Café con leche']
-    },
-    {
-      id: 'customer-pablo',
-      fullName: 'Pablo Rivas',
-      phone: '600333444',
-      email: null,
-      keyTagCode: 'NFC-0002',
-      points: 35,
-      favoriteProductNames: ['Tostada con tomate', 'Café solo']
-    }
-  ];
+  private readonly customers: Customer[] = DEMO_CUSTOMERS.map(
+    (customer: DemoCustomer): Customer => ({
+      id: customer.id,
+      fullName: `${customer.first_name} ${customer.last_name}`,
+      phone: customer.phone,
+      email: customer.email,
+      keyTagCode: customer.nfc_tag,
+      points: customer.points_balance,
+      favoriteProductNames: this.favoriteProductNames(customer)
+    })
+  );
 
-  private readonly products: Product[] = [
-    { id: 'coffee-solo', name: 'Café solo', category: 'coffee', unitPriceCents: 140 },
-    { id: 'coffee-milk', name: 'Café con leche', category: 'coffee', unitPriceCents: 170 },
-    { id: 'coffee-cappuccino', name: 'Capuchino', category: 'coffee', unitPriceCents: 230 },
-    { id: 'drink-orange-juice', name: 'Zumo de naranja', category: 'drink', unitPriceCents: 280 },
-    { id: 'pastry-croissant', name: 'Croissant', category: 'pastry', unitPriceCents: 160 },
-    {
-      id: 'pastry-chocolate-napolitana',
-      name: 'Napolitana de chocolate',
-      category: 'pastry',
-      unitPriceCents: 180
-    },
-    { id: 'pastry-madeleine', name: 'Magdalena', category: 'pastry', unitPriceCents: 120 },
-    { id: 'pastry-chocolate-muffin', name: 'Muffin de chocolate', category: 'pastry', unitPriceCents: 220 },
-    { id: 'pastry-homemade-sponge', name: 'Bizcocho casero', category: 'pastry', unitPriceCents: 200 },
-    { id: 'pastry-grandmother-cake', name: 'Tarta de la abuela', category: 'pastry', unitPriceCents: 320 },
-    { id: 'food-tomato-toast', name: 'Tostada con tomate', category: 'food', unitPriceCents: 250 }
-  ];
+  private readonly products: Product[] = DEMO_PRODUCTS.map(
+    (product: DemoProduct): Product => ({
+      id: product.id,
+      name: product.name,
+      category: product.category,
+      unitPriceCents: product.sale_price_cents,
+      costCents: product.cost_cents,
+      perishable: product.is_perishable
+    })
+  );
 
-  private readonly pastryStockQuantities: Record<string, number> = {
+  private readonly defaultPastryStockQuantities: Record<string, number> = {
     'pastry-croissant': 6,
     'pastry-chocolate-napolitana': 4,
     'pastry-madeleine': 5,
@@ -135,37 +139,54 @@ export class WaiterDataService {
     'pastry-homemade-sponge': 2,
     'pastry-grandmother-cake': 2
   };
+  private readonly pastryStockQuantities: Record<string, Record<string, number>> = {};
+  private readonly pastryOpeningQuantities: Record<string, Record<string, number>> = {};
   private readonly bakeryStockConfirmations: BakeryStockConfirmation[] = [];
 
-  private readonly promotions: Promotion[] = [
-    {
-      id: 'promo-pastry-two-for-one',
-      name: 'Bollería 2x1',
-      description: 'Cada dos unidades de bollería, una gratis.',
-      kind: 'twoForOne',
-      productId: 'pastry-croissant'
-    },
-    {
-      id: 'promo-napolitana-20',
-      name: '−20 % napolitanas',
-      description: 'Descuento en cada napolitana de chocolate.',
-      kind: 'percentage',
-      productId: 'pastry-chocolate-napolitana',
-      discountPercent: 20
-    },
-    {
-      id: 'promo-order-15',
-      name: '−15 % en todo el pedido',
-      description: 'Descuento del 15 % sobre el importe del pedido.',
-      kind: 'orderPercentage',
-      discountPercent: 15
+  private readonly promotions: Promotion[] = DEMO_PROMOTIONS.map((promotion) => {
+    if (promotion.kind === 'twoForOne') {
+      if (!promotion.product_id) {
+        throw new Error(`La promoción ${promotion.id} necesita un producto.`);
+      }
+      return {
+        id: promotion.id,
+        name: promotion.name,
+        description: promotion.description,
+        kind: promotion.kind,
+        productId: promotion.product_id
+      };
     }
-  ];
+    if (promotion.kind === 'percentage') {
+      if (!promotion.product_id || promotion.discount_percent === null) {
+        throw new Error(`La promoción ${promotion.id} tiene datos incompletos.`);
+      }
+      return {
+        id: promotion.id,
+        name: promotion.name,
+        description: promotion.description,
+        kind: promotion.kind,
+        productId: promotion.product_id,
+        discountPercent: promotion.discount_percent
+      };
+    }
+    if (promotion.discount_percent === null) {
+      throw new Error(`La promoción ${promotion.id} necesita un descuento.`);
+    }
+    return {
+      id: promotion.id,
+      name: promotion.name,
+      description: promotion.description,
+      kind: promotion.kind,
+      discountPercent: promotion.discount_percent
+    };
+  });
 
-  private readonly rewards: Reward[] = [
-    { id: 'reward-milk-coffee', name: 'Café con leche gratis', productId: 'coffee-milk', pointsCost: 50 },
-    { id: 'reward-croissant', name: 'Croissant gratis', productId: 'pastry-croissant', pointsCost: 40 }
-  ];
+  private readonly rewards: Reward[] = DEMO_REWARDS.map((reward) => ({
+    id: reward.id,
+    name: reward.name,
+    productId: reward.product_id,
+    pointsCost: reward.points_cost
+  }));
 
   private readonly receipts = new Map<string, OrderReceipt>();
   private readonly dashboardOrdersSubject: BehaviorSubject<ManagerOrder[]> =
@@ -174,10 +195,14 @@ export class WaiterDataService {
   private dashboardOrders: ManagerOrder[] = [];
   private readonly locationAccounts = new Map<string, LocationAccount>();
   private readonly locationAccountStatuses = new Map<string, LocationAccountStatus>();
-  private nextCustomerNumber: number = 3;
+  private nextCustomerNumber: number = 81;
   private nextOrderNumber: number = 1;
 
   constructor() {
+    for (const store of this.stores) {
+      this.pastryStockQuantities[store.id] = { ...this.defaultPastryStockQuantities };
+      this.pastryOpeningQuantities[store.id] = { ...this.defaultPastryStockQuantities };
+    }
     for (const location of this.floorLocations) {
       this.locationAccountStatuses.set(location.id, 'LIBRE');
     }
@@ -189,7 +214,7 @@ export class WaiterDataService {
       confirmedAt: yesterday.toISOString(),
       waiterId: 'waiter-andres',
       waiterName: 'Andrés',
-      quantities: { ...this.pastryStockQuantities }
+      quantities: { ...this.defaultPastryStockQuantities }
     });
     this.dashboardOrders = this.generateHistoricalOrders();
     this.publishDashboardOrders();
@@ -219,6 +244,35 @@ export class WaiterDataService {
 
   getDashboardOrders(): ManagerOrder[] {
     return this.dashboardOrders.map((order: ManagerOrder) => this.copyDashboardOrder(order));
+  }
+
+  getDemoCustomers(): DemoCustomer[] {
+    return DEMO_CUSTOMERS.map((customer: DemoCustomer) => ({
+      ...customer,
+      favorite_product_ids: [...customer.favorite_product_ids],
+      store_ids: [...customer.store_ids]
+    }));
+  }
+
+  /** Devuelve una copia de los proveedores de la semilla de demo. */
+  getDemoSuppliers(): DemoSupplier[] {
+    return DEMO_SUPPLIERS.map((supplier: DemoSupplier) => ({
+      ...supplier,
+      product_ids: [...supplier.product_ids]
+    }));
+  }
+
+  /** Devuelve una copia de los pedidos recientes a proveedores y sus líneas. */
+  getDemoSupplierOrders(): DemoSupplierOrder[] {
+    return DEMO_SUPPLIER_ORDERS.map((order: DemoSupplierOrder) => ({
+      ...order,
+      lines: order.lines.map((line) => ({ ...line }))
+    }));
+  }
+
+  /** Devuelve el histórico de stock diario de vitrina sin alterar el stock operativo. */
+  getDemoShowcaseStock(): DemoShowcaseStock[] {
+    return DEMO_SHOWCASE_STOCK.map((stock: DemoShowcaseStock) => ({ ...stock }));
   }
 
   getTakeawayLocation(): WaiterLocation {
@@ -266,13 +320,34 @@ export class WaiterDataService {
     this.locationAccountStatuses.set(locationId, 'LIBRE');
   }
 
-  getBakeryStock(): BakeryStockItem[] {
+  getBakeryStock(storeId: string = 'store-main'): BakeryStockItem[] {
+    const quantities: Record<string, number> | undefined = this.pastryStockQuantities[storeId];
+    if (!quantities) {
+      throw new Error('No se encuentra el local de la vitrina.');
+    }
     return this.products
       .filter((product: Product) => product.category === 'pastry')
       .map((product: Product) => ({
         productId: product.id,
         productName: product.name,
-        quantity: this.pastryStockQuantities[product.id]
+        quantity: quantities[product.id]
+      }));
+  }
+
+  getBakeryStockSnapshot(storeId: string): BakeryStockSnapshotItem[] {
+    const currentQuantities: Record<string, number> | undefined = this.pastryStockQuantities[storeId];
+    const openingQuantities: Record<string, number> | undefined = this.pastryOpeningQuantities[storeId];
+    if (!currentQuantities || !openingQuantities) {
+      throw new Error('No se encuentra el local de la vitrina.');
+    }
+    return this.products
+      .filter((product: Product) => product.category === 'pastry')
+      .map((product: Product) => ({
+        productId: product.id,
+        productName: product.name,
+        openingQuantity: openingQuantities[product.id],
+        soldQuantity: openingQuantities[product.id] - currentQuantities[product.id],
+        quantity: currentQuantities[product.id]
       }));
   }
 
@@ -283,11 +358,12 @@ export class WaiterDataService {
     }));
   }
 
-  getTodayBakeryStockConfirmation(): BakeryStockConfirmation | null {
+  getTodayBakeryStockConfirmation(storeId?: string): BakeryStockConfirmation | null {
     const today: string = this.localDateKey(new Date());
     return this.bakeryStockConfirmations.find(
       (confirmation: BakeryStockConfirmation) =>
         this.localDateKey(new Date(confirmation.confirmedAt)) === today
+        && (!storeId || this.waiters.find((waiter) => waiter.id === confirmation.waiterId)?.storeId === storeId)
     ) ?? null;
   }
 
@@ -320,8 +396,14 @@ export class WaiterDataService {
       }
     }
 
+    const currentQuantities: Record<string, number> | undefined = this.pastryStockQuantities[waiter.storeId];
+    const openingQuantities: Record<string, number> | undefined = this.pastryOpeningQuantities[waiter.storeId];
+    if (!currentQuantities || !openingQuantities) {
+      throw new Error('No se encuentra el local de la vitrina.');
+    }
     for (const product of pastryProducts) {
-      this.pastryStockQuantities[product.id] = updatedQuantities[product.id];
+      currentQuantities[product.id] = updatedQuantities[product.id];
+      openingQuantities[product.id] = updatedQuantities[product.id];
     }
 
     const confirmation: BakeryStockConfirmation = {
@@ -555,14 +637,6 @@ export class WaiterDataService {
     if (new Set(request.items.map((item: OrderLineInput) => item.productId)).size !== request.items.length) {
       return throwError(() => new Error('El pedido contiene productos repetidos en distintas líneas.'));
     }
-    for (const item of request.items) {
-      const product: Product | undefined = this.products.find(
-        (candidate: Product) => candidate.id === item.productId
-      );
-      if (product?.category === 'pastry' && item.quantity > this.pastryStockQuantities[product.id]) {
-        return throwError(() => new Error(`No quedan suficientes unidades de ${product.name}.`));
-      }
-    }
     const waiter: Waiter | undefined = this.waiters.find(
       (candidate: Waiter) => candidate.id === request.waiterId
     );
@@ -574,6 +648,19 @@ export class WaiterDataService {
     );
     if (!store) {
       return throwError(() => new Error('No se encuentra el local del camarero seleccionado.'));
+    }
+    const pastryQuantities: Record<string, number> | undefined =
+      this.pastryStockQuantities[store.id];
+    if (!pastryQuantities) {
+      return throwError(() => new Error('No se encuentra el stock de bollería del local.'));
+    }
+    for (const item of request.items) {
+      const product: Product | undefined = this.products.find(
+        (candidate: Product) => candidate.id === item.productId
+      );
+      if (product?.category === 'pastry' && item.quantity > pastryQuantities[product.id]) {
+        return throwError(() => new Error(`No quedan suficientes unidades de ${product.name}.`));
+      }
     }
 
     const customer: Customer | null = request.customerId
@@ -607,7 +694,7 @@ export class WaiterDataService {
         (candidate: Product) => candidate.id === item.productId
       );
       if (product?.category === 'pastry') {
-        this.pastryStockQuantities[product.id] -= item.quantity;
+        pastryQuantities[product.id] -= item.quantity;
       }
     }
     if (customer) {
@@ -625,7 +712,7 @@ export class WaiterDataService {
       status: store.posAvailable ? 'sent' : 'posUnavailable'
     };
     this.receipts.set(receipt.id, receipt);
-    this.addDashboardOrder(receipt, store, waiter, customer, request.items);
+    this.addDashboardOrder(receipt, store, waiter, customer, request.items, request.promotionId);
     if (location.kind !== 'takeaway') {
       this.addLocationAccountRound(location, waiter, customer, receipt);
     }
@@ -776,91 +863,73 @@ export class WaiterDataService {
     const now: Date = new Date();
     const today: Date = new Date(now);
     today.setHours(0, 0, 0, 0);
-    const orders: ManagerOrder[] = [];
 
-    for (const [storeIndex, store] of this.stores.entries()) {
-      const storeWaiters: Waiter[] = this.waiters.filter(
-        (waiter: Waiter) => waiter.storeId === store.id
-      );
-      if (storeWaiters.length === 0) {
-        continue;
-      }
-
-      for (let dayOffset: number = 29; dayOffset >= 0; dayOffset--) {
-        const orderDate: Date = new Date(today);
-        orderDate.setDate(today.getDate() - dayOffset);
-        const seed: number = Number(this.localDateKey(orderDate).replace(/-/g, '')) + storeIndex * 7919;
-        const random: () => number = this.createSeededRandom(seed);
-        const isWeekend: boolean = orderDate.getDay() === 0 || orderDate.getDay() === 6;
-        const orderCount: number = isWeekend ? 9 : 5;
-
-        for (let orderIndex: number = 0; orderIndex < orderCount; orderIndex++) {
-          const isPeakHour: boolean = random() < 0.7;
-          const peakHours: number[] = [8, 9, 10, 11, 16, 17, 18];
-          const hour: number = isPeakHour
-            ? peakHours[Math.floor(random() * peakHours.length)]
-            : 7 + Math.floor(random() * 14);
-          const minute: number = Math.floor(random() * 60);
-          const createdAt: Date = new Date(orderDate);
-          createdAt.setHours(hour, minute, 0, 0);
-          if (dayOffset === 0 && createdAt > now) {
-            continue;
-          }
-
-          const waiter: Waiter = storeWaiters[Math.floor(random() * storeWaiters.length)];
-          const customer: Customer | null = random() < 0.72
-            ? this.customers[Math.floor(random() * this.customers.length)]
-            : null;
-          const products: Product[] = [...this.products];
-          const lineCount: number = 1 + Math.floor(random() * 3);
-          const lines: ManagerOrderLine[] = [];
-          for (let lineIndex: number = 0; lineIndex < lineCount; lineIndex++) {
-            const productIndex: number = Math.floor(random() * products.length);
-            const product: Product = products.splice(productIndex, 1)[0];
-            lines.push({
-              productId: product.id,
-              quantity: 1 + Math.floor(random() * 3)
-            });
-          }
-          const totalCents: number = lines.reduce(
-            (total: number, line: ManagerOrderLine) => {
-              const product: Product | undefined = this.products.find(
-                (candidate: Product) => candidate.id === line.productId
-              );
-              return total + (product?.unitPriceCents ?? 0) * line.quantity;
-            },
-            0
-          );
-          const hasTpvError: boolean = !store.posAvailable || random() < 0.04;
-          orders.push({
-            id: `history-${store.id}-${this.localDateKey(orderDate)}-${orderIndex}`,
-            createdAt: createdAt.toISOString(),
-            storeId: store.id,
-            storeName: store.name,
-            waiterId: waiter.id,
-            waiterName: waiter.name,
-            customerId: customer?.id ?? null,
-            customerName: customer?.fullName ?? null,
-            totalCents,
-            status: hasTpvError ? 'TPV_ERROR' : 'SENT',
-            lines
-          });
+    return DEMO_CUSTOMER_ORDERS
+      .filter((order) => {
+        if (order.day_offset !== 0) {
+          return true;
         }
-      }
-    }
+        const orderTime: Date = this.historicalOrderDate(today, order.day_offset, order.time);
+        return orderTime <= now;
+      })
+      .map((order): ManagerOrder => {
+        const store: Store | undefined = this.stores.find(
+          (candidate: Store) => candidate.id === order.store_id
+        );
+        const waiter: Waiter | undefined = this.waiters.find(
+          (candidate: Waiter) => candidate.id === order.waiter_id
+        );
+        const customer: Customer | undefined = this.customers.find(
+          (candidate: Customer) => candidate.id === order.customer_id
+        );
+        if (!store || !waiter) {
+          throw new Error(`El pedido histórico ${order.id} referencia un local o mesero inexistente.`);
+        }
 
-    return orders.sort(
-      (first: ManagerOrder, second: ManagerOrder) =>
-        new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime()
-    );
+        return {
+          id: order.id,
+          createdAt: this.historicalOrderDate(today, order.day_offset, order.time).toISOString(),
+          storeId: store.id,
+          storeName: store.name,
+          waiterId: waiter.id,
+          waiterName: waiter.name,
+          customerId: customer?.id ?? null,
+          customerName: customer?.fullName ?? null,
+          totalCents: order.total_cents,
+          status: order.status,
+          promotionId: order.promotion_id,
+          lines: DEMO_ORDER_LINES
+            .filter((line) => line.order_id === order.id)
+            .map((line): ManagerOrderLine => ({
+              productId: line.product_id,
+              quantity: line.quantity
+            }))
+        };
+      })
+      .sort(
+        (first: ManagerOrder, second: ManagerOrder) =>
+          new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime()
+      );
   }
 
-  private createSeededRandom(seed: number): () => number {
-    let state: number = seed;
-    return (): number => {
-      state = (state * 1664525 + 1013904223) % 4294967296;
-      return state / 4294967296;
-    };
+  private historicalOrderDate(today: Date, dayOffset: number, time: string): Date {
+    const orderDate: Date = new Date(today);
+    orderDate.setDate(today.getDate() - dayOffset);
+    const [hours, minutes, seconds]: number[] = time.split(':').map(Number);
+    orderDate.setHours(hours, minutes, seconds, 0);
+    return orderDate;
+  }
+
+  private favoriteProductNames(customer: DemoCustomer): string[] {
+    if (customer.id === 'customer-carmen') {
+      return ['Croissant', 'Café con leche'];
+    }
+    if (customer.id === 'customer-pablo') {
+      return ['Tostada con tomate', 'Café solo'];
+    }
+    return customer.favorite_product_ids
+      .map((productId: string) => DEMO_PRODUCTS.find((product) => product.id === productId)?.name)
+      .filter((name): name is string => name !== undefined);
   }
 
   private addDashboardOrder(
@@ -868,7 +937,8 @@ export class WaiterDataService {
     store: Store,
     waiter: Waiter,
     customer: Customer | null,
-    lines: OrderLineInput[]
+    lines: OrderLineInput[],
+    promotionId: string | null
   ): void {
     this.dashboardOrders.push({
       id: receipt.id,
@@ -881,6 +951,7 @@ export class WaiterDataService {
       customerName: customer?.fullName ?? null,
       totalCents: receipt.totalCents,
       status: this.managerOrderStatus(receipt.status),
+      promotionId,
       lines: lines.map((line: OrderLineInput) => ({ ...line }))
     });
     this.publishDashboardOrders();

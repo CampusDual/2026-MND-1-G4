@@ -13,6 +13,7 @@ import { AuthService } from '../../core/auth.service';
 import { WaiterSessionService } from '../waiter/waiter-session.service';
 import { WaiterDataService } from '../waiter/waiter-data.service';
 import { DashboardService } from './dashboard.service';
+import { InsightService } from './insight.service';
 import { SelectedVenueService } from './selected-venue.service';
 import { Store } from '../waiter/models/waiter.models';
 
@@ -20,6 +21,7 @@ interface ManagerMenuItem {
   label: string;
   icon: string;
   route: string;
+  question: string;
   onlyForAllVenues?: boolean;
 }
 
@@ -43,6 +45,7 @@ export class ManagerLayoutComponent implements OnInit {
   readonly stores: Store[];
   selectedVenueId: string | null = null;
   screenTitle: string = 'Inicio';
+  screenQuestion: string = '';
   isGlobalScope: boolean = false;
   isSidebarCollapsed: boolean = false;
   openGroupId: string | null = null;
@@ -51,7 +54,8 @@ export class ManagerLayoutComponent implements OnInit {
   readonly homeItem: ManagerMenuItem = {
     label: 'Inicio',
     icon: 'home',
-    route: '/main/manager/inicio'
+    route: '/main/manager/inicio',
+    question: '¿Qué está pasando hoy en mis locales?'
   };
   readonly menuGroups: ManagerMenuGroup[] = [
     {
@@ -59,14 +63,41 @@ export class ManagerLayoutComponent implements OnInit {
       title: 'Análisis',
       icon: 'chart',
       items: [
-        { label: 'Resumen', icon: 'chart', route: '/main/manager/analisis/resumen' },
-        { label: 'Ventas', icon: 'trend', route: '/main/manager/analisis/ventas' },
-        { label: 'Fidelización', icon: 'heart', route: '/main/manager/analisis/fidelizacion' },
-        { label: 'Equipo', icon: 'user', route: '/main/manager/analisis/equipo' },
+        {
+          label: 'Resumen',
+          icon: 'chart',
+          route: '/main/manager/analisis/resumen',
+          question: '¿Cómo va el negocio frente al periodo anterior?'
+        },
+        {
+          label: 'Ventas',
+          icon: 'trend',
+          route: '/main/manager/analisis/ventas',
+          question: '¿Qué vendo, cuándo y dónde consumen mis clientes?'
+        },
+        {
+          label: 'Fidelización',
+          icon: 'heart',
+          route: '/main/manager/analisis/fidelizacion',
+          question: '¿Funciona el programa de puntos? ¿Vuelven mis clientes?'
+        },
+        {
+          label: 'Compras y merma',
+          icon: 'cart',
+          route: '/main/manager/analisis/compras-merma',
+          question: '¿Cuánto me cuesta lo que vendo y cuánto tiro?'
+        },
+        {
+          label: 'Equipo',
+          icon: 'user',
+          route: '/main/manager/analisis/equipo',
+          question: '¿Cómo rinde cada mesero?'
+        },
         {
           label: 'Comparar locales',
           icon: 'compare',
           route: '/main/manager/analisis/comparar-locales',
+          question: '¿Qué local va mejor y por qué?',
           onlyForAllVenues: true
         }
       ]
@@ -76,9 +107,49 @@ export class ManagerLayoutComponent implements OnInit {
       title: 'Fidelización',
       icon: 'heart',
       items: [
-        { label: 'Promociones', icon: 'sparkle', route: '/main/manager/promociones/activas' },
-        { label: 'Recompensas', icon: 'gift', route: '/main/manager/recompensas' },
-        { label: 'Clientes', icon: 'users', route: '/main/manager/clientes' }
+        {
+          label: 'Promociones',
+          icon: 'sparkle',
+          route: '/main/manager/promociones/activas',
+          question: '¿Qué ofertas tengo activas y cuáles debería lanzar?'
+        },
+        {
+          label: 'Recompensas',
+          icon: 'gift',
+          route: '/main/manager/recompensas',
+          question: '¿Qué regalo a cambio de los puntos?'
+        },
+        {
+          label: 'Clientes',
+          icon: 'users',
+          route: '/main/manager/clientes',
+          question: '¿Quiénes son mis clientes y cuánto consumen?'
+        }
+      ]
+    },
+    {
+      id: 'purchasing',
+      title: 'Compras y proveedores',
+      icon: 'truck',
+      items: [
+        {
+          label: 'Vitrina del día',
+          icon: 'grid',
+          route: '/main/manager/vitrina',
+          question: '¿Qué bollería tengo hoy y cuánto me va a sobrar?'
+        },
+        {
+          label: 'Pedidos a proveedores',
+          icon: 'cart',
+          route: '/main/manager/compras/pedidos-proveedores',
+          question: '¿Qué tengo que pedir para mañana?'
+        },
+        {
+          label: 'Proveedores',
+          icon: 'truck',
+          route: '/main/manager/compras/proveedores',
+          question: '¿Quién me suministra, qué y cuándo?'
+        }
       ]
     },
     {
@@ -86,10 +157,24 @@ export class ManagerLayoutComponent implements OnInit {
       title: 'Negocio',
       icon: 'storefront',
       items: [
-        { label: 'Carta y productos', icon: 'cup', route: '/main/manager/carta' },
-        { label: 'Vitrina del día', icon: 'grid', route: '/main/manager/vitrina' },
-        { label: 'Meseros', icon: 'user-check', route: '/main/manager/meseros' },
-        { label: 'Locales y dispositivos', icon: 'store-pin', route: '/main/manager/locales' }
+        {
+          label: 'Carta y productos',
+          icon: 'cup',
+          route: '/main/manager/carta',
+          question: '¿Qué vendo, a qué precio y con qué margen?'
+        },
+        {
+          label: 'Meseros',
+          icon: 'user-check',
+          route: '/main/manager/meseros',
+          question: '¿Quién trabaja en cada local?'
+        },
+        {
+          label: 'Locales y dispositivos',
+          icon: 'store-pin',
+          route: '/main/manager/locales',
+          question: '¿Qué locales y tablets tengo funcionando?'
+        }
       ]
     }
   ];
@@ -98,6 +183,7 @@ export class ManagerLayoutComponent implements OnInit {
     readonly authService: AuthService,
     private readonly dataService: WaiterDataService,
     private readonly dashboardService: DashboardService,
+    private readonly insightService: InsightService,
     private readonly router: Router,
     private readonly sessionService: WaiterSessionService,
     private readonly venueService: SelectedVenueService
@@ -117,9 +203,7 @@ export class ManagerLayoutComponent implements OnInit {
       this.dataService.dashboardOrders$
     ]).pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(([storeId]) => {
-        this.alertCount = this.dashboardService.getAlertCount(
-          this.isGlobalScope ? null : storeId
-        );
+        this.updateAlertCount(this.isGlobalScope ? null : storeId);
       });
 
     this.router.events.pipe(
@@ -198,12 +282,16 @@ export class ManagerLayoutComponent implements OnInit {
     this.screenTitle = this.router.url.startsWith('/main/manager/promociones/')
       ? 'Promociones'
       : routeTitle;
+    this.screenQuestion = this.activeMenuItem()?.question ?? '';
     this.isGlobalScope = activeRoute.snapshot.data['scope'] === 'global';
     this.openGroupId = this.activeGroupId();
     this.floatingGroupId = null;
-    this.alertCount = this.dashboardService.getAlertCount(
-      this.isGlobalScope ? null : this.selectedVenueId
-    );
+    this.updateAlertCount(this.isGlobalScope ? null : this.selectedVenueId);
+  }
+
+  private updateAlertCount(storeId: string | null): void {
+    const snapshot = this.dashboardService.getSnapshot(storeId);
+    this.alertCount = this.insightService.getAlertCount(snapshot);
   }
 
   private activeGroupId(): string | null {
@@ -211,6 +299,15 @@ export class ManagerLayoutComponent implements OnInit {
       (group: ManagerMenuGroup) => this.isGroupActive(group)
     );
     return activeGroup?.id ?? null;
+  }
+
+  private activeMenuItem(): ManagerMenuItem | undefined {
+    if (this.isRouteActive(this.homeItem.route)) {
+      return this.homeItem;
+    }
+    return this.menuGroups
+      .flatMap((group: ManagerMenuGroup) => group.items)
+      .find((item: ManagerMenuItem) => this.isRouteActive(item.route));
   }
 
   private currentPath(): string {
