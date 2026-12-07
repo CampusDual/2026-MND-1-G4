@@ -1,0 +1,146 @@
+@if (isHome) {
+  <div class="manager-dashboard">
+    <header class="manager-dashboard-heading">
+      <div>
+        <p class="manager-eyebrow">RESUMEN DIARIO · {{ currentDateLabel }}</p>
+        <h2>¿Qué está pasando hoy?</h2>
+      </div>
+      <div class="manager-quick-actions">
+        <span>Accesos rápidos</span>
+        <button type="button" class="manager-button manager-button-secondary" (click)="navigateTo('/main/manager/promociones/nueva')">
+          + Nueva promoción
+        </button>
+        <button type="button" class="manager-button manager-button-primary" (click)="navigateTo('/main/manager/analisis/resumen')">
+          Ver análisis <span aria-hidden="true">↗</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="manager-kpi-grid" aria-label="Indicadores de hoy">
+      @for (metric of snapshot.metrics; track metric.key) {
+        <article class="manager-kpi-card">
+          <div class="manager-kpi-top">
+            <span>{{ metric.label }}</span>
+            <span class="manager-kpi-icon" aria-hidden="true">{{ metric.key === 'sales' ? '€' : metric.key === 'orders' ? '▤' : metric.key === 'averageTicket' ? '◉' : '♡' }}</span>
+          </div>
+          <div class="manager-kpi-value">{{ formatMetric(metric) }}</div>
+          <div class="manager-kpi-comparison" [class]="variationClass(metric)">
+            <span aria-hidden="true">{{ variationIcon(metric) }}</span>
+            <span>{{ variationLabel(metric) }}</span>
+            <span class="manager-comparison-caption">vs. semana anterior</span>
+          </div>
+          @if (selectedVenueId === null) {
+            <p class="manager-kpi-venues">
+              @for (venue of metric.byVenue; track venue.storeId; let last = $last) {
+                <span>{{ venue.storeName }} {{ formatVenueMetric(metric.key, venue.value) }}{{ last ? '' : ' · ' }}</span>
+              }
+            </p>
+          }
+        </article>
+      }
+    </section>
+
+    <div class="manager-dashboard-panels">
+      <section class="manager-panel manager-live-orders">
+        <header class="manager-panel-heading">
+          <div>
+            <h3>Pedidos en vivo</h3>
+            <p>Últimos pedidos registrados hoy</p>
+          </div>
+          <span class="manager-live-indicator"><i></i> EN VIVO</span>
+        </header>
+        <div class="manager-orders-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Hora</th>
+                <th>Local</th>
+                <th>Mesero</th>
+                <th>Cliente</th>
+                <th>Total</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (order of snapshot.orders; track order.id) {
+                <tr>
+                  <td>{{ formatTime(order.createdAt) }}</td>
+                  <td>{{ order.storeName }}</td>
+                  <td>{{ order.waiterName }}</td>
+                  <td>{{ order.customerName ?? 'Sin identificar' }}</td>
+                  <td class="manager-order-total">{{ formatCurrency(order.totalCents) }}</td>
+                  <td>
+                    <span class="manager-order-status" [class.manager-order-status-error]="order.status === 'TPV_ERROR'">
+                      {{ orderStatusLabel(order.status) }}
+                    </span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td class="manager-empty-table" colspan="6">Todavía no hay pedidos hoy.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="manager-panel manager-alerts-panel">
+        <header class="manager-panel-heading">
+          <div>
+            <h3>Alertas</h3>
+            <p>{{ snapshot.alerts.length }} elementos que requieren atención</p>
+          </div>
+          <span class="manager-alert-summary">{{ snapshot.alerts.length }}</span>
+        </header>
+        <div class="manager-alert-list">
+          @for (alert of snapshot.alerts; track alert.id) {
+            <article class="manager-alert-item" [class.manager-alert-tpv]="alert.type === 'TPV_ERROR'">
+              <span class="manager-alert-symbol" aria-hidden="true">{{ alert.type === 'TPV_ERROR' ? '!' : '↘' }}</span>
+              <div>
+                <h4>{{ alert.title }}</h4>
+                <p>{{ alert.description }}</p>
+              </div>
+              @if (alert.createdAt) {
+                <time>{{ formatTime(alert.createdAt) }}</time>
+              }
+            </article>
+          } @empty {
+            <p class="manager-no-alerts">Todo está en orden. No hay alertas pendientes.</p>
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+} @else if (isPromotions) {
+  <section class="manager-promotions-page">
+    <header class="manager-promotions-heading">
+      <div>
+        <p class="manager-eyebrow">FIDELIZACIÓN</p>
+        <h2>Promociones</h2>
+      </div>
+      <nav class="manager-promotion-tabs" role="tablist" aria-label="Secciones de promociones">
+        @for (tab of promotionTabs; track tab.route) {
+          <button
+            type="button"
+            role="tab"
+            class="manager-promotion-tab"
+            [class.manager-promotion-tab-active]="activePromotionTab === tab.route"
+            [attr.aria-selected]="activePromotionTab === tab.route"
+            (click)="navigateTo(tab.route)"
+          >{{ tab.label }}</button>
+        }
+      </nav>
+    </header>
+    <div class="manager-promotion-content">
+      <span class="manager-coming-soon-icon" aria-hidden="true">✦</span>
+      <h3>{{ activePromotionTab === '/main/manager/promociones/activas' ? 'Promociones activas' : activePromotionTab === '/main/manager/promociones/sugerencias' ? 'Sugerencias automáticas' : 'Nueva promoción' }}</h3>
+      <span class="manager-coming-soon-badge">Próximamente</span>
+    </div>
+  </section>
+} @else {
+  <section class="manager-coming-soon">
+    <span class="manager-coming-soon-icon" aria-hidden="true">✦</span>
+    <p class="manager-eyebrow">SMARTCAFÉ · GESTIÓN</p>
+    <h2>{{ screenTitle }}</h2>
+    <span class="manager-coming-soon-badge">Próximamente</span>
+  </section>
+}

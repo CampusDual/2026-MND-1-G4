@@ -1,7 +1,10 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth.guard';
+import { managerGuard } from './core/manager.guard';
 import { LoginComponent } from './auth/login.component';
 import { ItWorksComponent } from './main/it-works.component';
+import { ManagerLayoutComponent } from './main/manager/manager-layout.component';
+import { ManagerPageComponent } from './main/manager/manager-page.component';
 import { CustomerIdentifyComponent } from './main/waiter/customer-identify.component';
 import { CustomerRegisterComponent } from './main/waiter/customer-register.component';
 import { WaiterLocationComponent } from './main/waiter/waiter-location.component';
@@ -16,6 +19,40 @@ export const routes: Routes = [
 		canActivate: [authGuard],
 		children: [
 			{ path: '', pathMatch: 'full', redirectTo: 'waiter' },
+			{
+				path: 'manager',
+				canActivate: [managerGuard],
+				component: ManagerLayoutComponent,
+				children: [
+					{ path: '', pathMatch: 'full', redirectTo: 'inicio' },
+					{ path: 'inicio', component: ManagerPageComponent, data: { title: 'Inicio', scope: 'venue', home: true } },
+					{
+						path: 'analisis',
+						children: [
+							{ path: 'resumen', component: ManagerPageComponent, data: { title: 'Resumen', scope: 'venue' } },
+							{ path: 'ventas', component: ManagerPageComponent, data: { title: 'Ventas', scope: 'venue' } },
+							{ path: 'fidelizacion', component: ManagerPageComponent, data: { title: 'Fidelización', scope: 'venue' } },
+							{ path: 'equipo', component: ManagerPageComponent, data: { title: 'Equipo', scope: 'venue' } },
+							{ path: 'comparar-locales', component: ManagerPageComponent, data: { title: 'Comparar locales', scope: 'venue' } }
+						]
+					},
+					{
+						path: 'promociones',
+						children: [
+							{ path: 'activas', component: ManagerPageComponent, data: { title: 'Promociones activas', scope: 'venue' } },
+							{ path: 'sugerencias', component: ManagerPageComponent, data: { title: 'Sugerencias automáticas', scope: 'venue' } },
+							{ path: 'nueva', component: ManagerPageComponent, data: { title: 'Nueva promoción', scope: 'venue' } }
+						]
+					},
+					{ path: 'recompensas', component: ManagerPageComponent, data: { title: 'Recompensas', scope: 'global' } },
+					{ path: 'clientes', component: ManagerPageComponent, data: { title: 'Clientes', scope: 'global' } },
+					{ path: 'carta', component: ManagerPageComponent, data: { title: 'Carta y productos', scope: 'global' } },
+					{ path: 'vitrina', component: ManagerPageComponent, data: { title: 'Vitrina del día', scope: 'venue' } },
+					{ path: 'meseros', component: ManagerPageComponent, data: { title: 'Meseros', scope: 'venue' } },
+					{ path: 'locales', component: ManagerPageComponent, data: { title: 'Locales y dispositivos', scope: 'venue' } },
+					{ path: 'configuracion', component: ManagerPageComponent, data: { title: 'Configuración', scope: 'global' } }
+				]
+			},
 			{
 				path: 'waiter',
 				children: [

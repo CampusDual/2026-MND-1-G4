@@ -1,0 +1,125 @@
+<div class="manager-shell" [class.manager-shell-collapsed]="isSidebarCollapsed" (click)="closeFloatingMenu()">
+  <aside class="manager-sidebar">
+    <a class="manager-brand" routerLink="/main/manager/inicio" aria-label="SmartCafé, Inicio">
+      <span class="manager-brand-mark">S</span>
+      <span class="manager-brand-name">SmartCafé</span>
+    </a>
+
+    <nav class="manager-navigation" aria-label="Navegación gerente">
+      <a
+        class="manager-menu-link manager-home-link"
+        [class.manager-menu-link-active]="isRouteActive(homeItem.route)"
+        [routerLink]="homeItem.route"
+        [attr.title]="isSidebarCollapsed ? null : homeItem.label"
+      >
+        <span class="manager-menu-icon" aria-hidden="true">{{ homeItem.icon }}</span>
+        <span class="manager-menu-label">{{ homeItem.label }}</span>
+      </a>
+      @for (group of menuGroups; track group.title) {
+        <section
+          class="manager-menu-group"
+          [class.manager-menu-group-open]="isGroupOpen(group)"
+          [class.manager-menu-group-active]="isGroupActive(group)"
+        >
+          <button
+            class="manager-group-toggle"
+            type="button"
+            [attr.aria-expanded]="isGroupOpen(group)"
+            [attr.aria-label]="group.title + (isGroupOpen(group) ? ', cerrar' : ', abrir')"
+            (click)="toggleGroup(group, $event)"
+          >
+            <span class="manager-menu-icon" aria-hidden="true">{{ group.icon }}</span>
+            <span class="manager-menu-label">{{ group.title }}</span>
+            <span class="manager-group-arrow" aria-hidden="true">{{ isGroupOpen(group) ? '▾' : '▸' }}</span>
+          </button>
+          <div
+            class="manager-group-options"
+            [class.manager-group-options-open]="isGroupOpen(group)"
+            [class.manager-group-options-floating]="isSidebarCollapsed"
+          >
+            @for (item of group.items; track item.route) {
+              @if (!item.onlyForAllVenues || selectedVenueId === null) {
+                <a
+                  class="manager-menu-link manager-group-option"
+                  [class.manager-menu-link-active]="isRouteActive(item.route)"
+                  [routerLink]="item.route"
+                  [attr.title]="item.label"
+                >
+                  <span class="manager-menu-icon" aria-hidden="true">{{ item.icon }}</span>
+                  <span class="manager-menu-label">{{ item.label }}</span>
+                </a>
+              }
+            }
+          </div>
+        </section>
+      }
+    </nav>
+
+    <div class="manager-sidebar-bottom">
+      <a
+        class="manager-menu-link"
+        routerLink="/main/manager/configuracion"
+        routerLinkActive="manager-menu-link-active"
+        title="Configuración"
+      >
+        <span class="manager-menu-icon" aria-hidden="true">⚙</span>
+        <span class="manager-menu-label">Configuración</span>
+      </a>
+      <button class="manager-menu-link" type="button" title="Ir a vista del mesero" (click)="goToWaiter()">
+        <span class="manager-menu-icon" aria-hidden="true">↗</span>
+        <span class="manager-menu-label">Ir a vista del mesero</span>
+      </button>
+      <button class="manager-menu-link manager-logout" type="button" title="Cerrar sesión" (click)="logout()">
+        <span class="manager-menu-icon" aria-hidden="true">⇥</span>
+        <span class="manager-menu-label">Cerrar sesión</span>
+      </button>
+      <button
+        class="manager-collapse-button"
+        type="button"
+        [attr.aria-label]="isSidebarCollapsed ? 'Expandir menú' : 'Plegar menú'"
+        (click)="toggleSidebar(); $event.stopPropagation()"
+      >{{ isSidebarCollapsed ? '»' : '«' }}</button>
+    </div>
+  </aside>
+
+  <main class="manager-main">
+    <header class="manager-topbar">
+      <div class="manager-topbar-title">
+        <p>GESTIÓN DEL NEGOCIO</p>
+        <h1>{{ screenTitle }}</h1>
+      </div>
+      <div class="manager-topbar-actions">
+        <label class="manager-venue-picker">
+          <span>Local</span>
+          <select
+            [disabled]="isGlobalScope"
+            [value]="isGlobalScope ? 'global' : selectedVenueId ?? ''"
+            (change)="selectVenue($event)"
+            aria-label="Seleccionar local"
+          >
+            @if (isGlobalScope) {
+              <option value="global">Global</option>
+            } @else {
+              <option value="">Todos los locales (global)</option>
+              @for (store of stores; track store.id) {
+                <option [value]="store.id">{{ store.name }}</option>
+              }
+            }
+          </select>
+        </label>
+        <button class="manager-alert-button" type="button" aria-label="Ver alertas" (click)="goToAlerts()">
+          <span aria-hidden="true">🔔</span>
+          <span class="manager-alert-count">{{ alertCount > 99 ? '99+' : alertCount }}</span>
+        </button>
+        <div class="manager-user">
+          <span class="manager-user-avatar" aria-hidden="true">{{ authService.getAuthenticatedUsername().charAt(0).toUpperCase() }}</span>
+          <span>{{ authService.getAuthenticatedUsername() }}</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="manager-page-host">
+      <router-outlet />
+    </section>
+  </main>
+</div>

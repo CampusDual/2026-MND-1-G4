@@ -45,7 +45,11 @@ export class LoginComponent {
     this.authService.login(username, password).subscribe({
       next: (isAuthenticated: boolean) => {
         if (isAuthenticated) {
-          this.router.navigate(['/main']);
+          this.router.navigate(
+            this.authService.hasManagerRole()
+              ? ['/main/manager/inicio']
+              : ['/main/waiter']
+          );
           return;
         }
 

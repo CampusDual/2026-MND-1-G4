@@ -43,6 +43,8 @@ export type WaiterLocation = FloorLocation | TakeawayLocation;
 
 export interface Store {
   id: string;
+  name: string;
+  active: boolean;
   posAvailable: boolean;
 }
 

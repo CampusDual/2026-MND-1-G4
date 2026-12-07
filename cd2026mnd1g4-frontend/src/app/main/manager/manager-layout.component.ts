@@ -1,0 +1,208 @@
+import { CommonModule } from '@angular/common';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { combineLatest, filter, startWith } from 'rxjs';
+import { AuthService } from '../../core/auth.service';
+import { WaiterSessionService } from '../waiter/waiter-session.service';
+import { WaiterDataService } from '../waiter/waiter-data.service';
+import { DashboardService } from './dashboard.service';
+import { SelectedVenueService } from './selected-venue.service';
+import { Store } from '../waiter/models/waiter.models';
+
+interface ManagerMenuItem {
+  label: string;
+  icon: string;
+  route: string;
+  onlyForAllVenues?: boolean;
+}
+
+interface ManagerMenuGroup {
+  id: string;
+  title: string;
+  icon: string;
+  items: ManagerMenuItem[];
+}
+
+/** Presenta la navegación y el contexto global/por local del gerente. */
+@Component({
+  selector: 'app-manager-layout',
+  standalone: true,
+  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet],
+  templateUrl: './manager-layout.component.html',
+  styleUrl: './manager-layout.component.scss'
+})
+export class ManagerLayoutComponent implements OnInit {
+  private readonly destroyRef: DestroyRef = inject(DestroyRef);
+  readonly stores: Store[];
+  selectedVenueId: string | null = null;
+  screenTitle: string = 'Inicio';
+  isGlobalScope: boolean = false;
+  isSidebarCollapsed: boolean = false;
+  openGroupId: string | null = null;
+  floatingGroupId: string | null = null;
+  alertCount: number = 0;
+  readonly homeItem: ManagerMenuItem = {
+    label: 'Inicio',
+    icon: '⌂',
+    route: '/main/manager/inicio'
+  };
+  readonly menuGroups: ManagerMenuGroup[] = [
+    {
+      id: 'analysis',
+      title: 'Análisis',
+      icon: '▤',
+      items: [
+        { label: 'Resumen', icon: '▤', route: '/main/manager/analisis/resumen' },
+        { label: 'Ventas', icon: '↗', route: '/main/manager/analisis/ventas' },
+        { label: 'Fidelización', icon: '♡', route: '/main/manager/analisis/fidelizacion' },
+        { label: 'Equipo', icon: '♙', route: '/main/manager/analisis/equipo' },
+        {
+          label: 'Comparar locales',
+          icon: '⇄',
+          route: '/main/manager/analisis/comparar-locales',
+          onlyForAllVenues: true
+        }
+      ]
+    },
+    {
+      id: 'loyalty',
+      title: 'Fidelización',
+      icon: '♡',
+      items: [
+        { label: 'Promociones', icon: '✦', route: '/main/manager/promociones/activas' },
+        { label: 'Recompensas', icon: '◇', route: '/main/manager/recompensas' },
+        { label: 'Clientes', icon: '◎', route: '/main/manager/clientes' }
+      ]
+    },
+    {
+      id: 'business',
+      title: 'Negocio',
+      icon: '☕',
+      items: [
+        { label: 'Carta y productos', icon: '☕', route: '/main/manager/carta' },
+        { label: 'Vitrina del día', icon: '▦', route: '/main/manager/vitrina' },
+        { label: 'Meseros', icon: '♧', route: '/main/manager/meseros' },
+        { label: 'Locales y dispositivos', icon: '⌑', route: '/main/manager/locales' }
+      ]
+    }
+  ];
+
+  constructor(
+    readonly authService: AuthService,
+    private readonly dataService: WaiterDataService,
+    private readonly dashboardService: DashboardService,
+    private readonly router: Router,
+    private readonly sessionService: WaiterSessionService,
+    private readonly venueService: SelectedVenueService
+  ) {
+    this.stores = this.dataService.getActiveStores();
+  }
+
+  ngOnInit(): void {
+    this.venueService.selectedVenue$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((storeId: string | null) => {
+        this.selectedVenueId = storeId;
+      });
+
+    combineLatest([
+      this.venueService.selectedVenue$,
+      this.dataService.dashboardOrders$
+    ]).pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(([storeId]) => {
+        this.alertCount = this.dashboardService.getAlertCount(
+          this.isGlobalScope ? null : storeId
+        );
+      });
+
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      startWith(null),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => this.updateRouteContext());
+  }
+
+  selectVenue(event: Event): void {
+    const select: HTMLSelectElement = event.currentTarget as HTMLSelectElement;
+    const storeId: string | null = select.value || null;
+    if (storeId && !this.stores.some((store: Store) => store.id === storeId)) {
+      return;
+    }
+    this.venueService.selectVenue(storeId);
+  }
+
+  toggleSidebar(): void {
+    this.isSidebarCollapsed = !this.isSidebarCollapsed;
+    this.floatingGroupId = null;
+  }
+
+  toggleGroup(group: ManagerMenuGroup, event: Event): void {
+    event.stopPropagation();
+    if (this.isSidebarCollapsed) {
+      this.floatingGroupId = this.floatingGroupId === group.id ? null : group.id;
+      return;
+    }
+    this.openGroupId = this.openGroupId === group.id ? null : group.id;
+  }
+
+  closeFloatingMenu(): void {
+    this.floatingGroupId = null;
+  }
+
+  isGroupOpen(group: ManagerMenuGroup): boolean {
+    return this.isSidebarCollapsed
+      ? this.floatingGroupId === group.id
+      : this.openGroupId === group.id;
+  }
+
+  isGroupActive(group: ManagerMenuGroup): boolean {
+    return group.items.some((item: ManagerMenuItem) => this.isRouteActive(item.route));
+  }
+
+  isRouteActive(route: string): boolean {
+    if (route === '/main/manager/promociones/activas') {
+      return this.router.url.startsWith('/main/manager/promociones/');
+    }
+    return this.router.url === route;
+  }
+
+  goToWaiter(): void {
+    this.router.navigate(['/main/waiter']);
+  }
+
+  goToAlerts(): void {
+    this.router.navigate(['/main/manager/inicio']);
+  }
+
+  logout(): void {
+    this.authService.logout();
+    this.sessionService.clear();
+    this.venueService.selectVenue(null);
+    this.router.navigate(['/login']);
+  }
+
+  private updateRouteContext(): void {
+    let activeRoute = this.router.routerState.root;
+    while (activeRoute.firstChild) {
+      activeRoute = activeRoute.firstChild;
+    }
+    const routeTitle: string = activeRoute.snapshot.data['title'] ?? 'Inicio';
+    this.screenTitle = this.router.url.startsWith('/main/manager/promociones/')
+      ? 'Promociones'
+      : routeTitle;
+    this.isGlobalScope = activeRoute.snapshot.data['scope'] === 'global';
+    this.openGroupId = this.activeGroupId();
+    this.floatingGroupId = null;
+    this.alertCount = this.dashboardService.getAlertCount(
+      this.isGlobalScope ? null : this.selectedVenueId
+    );
+  }
+
+  private activeGroupId(): string | null {
+    const activeGroup: ManagerMenuGroup | undefined = this.menuGroups.find(
+      (group: ManagerMenuGroup) => this.isGroupActive(group)
+    );
+    return activeGroup?.id ?? null;
+  }
+}

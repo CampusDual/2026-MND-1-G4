@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
-import { Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { ManagerOrder, ManagerOrderLine, ManagerOrderStatus } from '../manager/manager.models';
 import {
   BakeryStockConfirmation,
   BakeryStockItem,
@@ -33,7 +34,7 @@ export class WaiterDataService {
     slogan: 'Café con historia',
     storeNames: {
       'store-main': 'Local Rúa Nova',
-      'store-outage': 'Local Rúa Nova'
+      'store-outage': 'Local Calle Ferrol'
     },
     colors: {
       brand: '#5B4636',
@@ -56,8 +57,8 @@ export class WaiterDataService {
   ];
 
   private readonly stores: Store[] = [
-    { id: 'store-main', posAvailable: true },
-    { id: 'store-outage', posAvailable: false }
+    { id: 'store-main', name: 'Rúa Nova', active: true, posAvailable: true },
+    { id: 'store-outage', name: 'Calle Ferrol', active: true, posAvailable: false }
   ];
 
   private readonly floorLocations: FloorLocation[] = [
@@ -167,6 +168,10 @@ export class WaiterDataService {
   ];
 
   private readonly receipts = new Map<string, OrderReceipt>();
+  private readonly dashboardOrdersSubject: BehaviorSubject<ManagerOrder[]> =
+    new BehaviorSubject<ManagerOrder[]>([]);
+  readonly dashboardOrders$: Observable<ManagerOrder[]> = this.dashboardOrdersSubject.asObservable();
+  private dashboardOrders: ManagerOrder[] = [];
   private readonly locationAccounts = new Map<string, LocationAccount>();
   private readonly locationAccountStatuses = new Map<string, LocationAccountStatus>();
   private nextCustomerNumber: number = 3;
@@ -186,6 +191,8 @@ export class WaiterDataService {
       waiterName: 'Andrés',
       quantities: { ...this.pastryStockQuantities }
     });
+    this.dashboardOrders = this.generateHistoricalOrders();
+    this.publishDashboardOrders();
   }
 
   listWaiters(): Observable<Waiter[]> {
@@ -202,6 +209,16 @@ export class WaiterDataService {
 
   getLocations(): FloorLocation[] {
     return this.floorLocations.map((location: FloorLocation) => ({ ...location }));
+  }
+
+  getActiveStores(): Store[] {
+    return this.stores
+      .filter((store: Store) => store.active)
+      .map((store: Store) => ({ ...store }));
+  }
+
+  getDashboardOrders(): ManagerOrder[] {
+    return this.dashboardOrders.map((order: ManagerOrder) => this.copyDashboardOrder(order));
   }
 
   getTakeawayLocation(): WaiterLocation {
@@ -383,6 +400,10 @@ export class WaiterDataService {
 
   getProducts(): Observable<Product[]> {
     return of(this.products.map((product: Product) => ({ ...product })));
+  }
+
+  getProductsSnapshot(): Product[] {
+    return this.products.map((product: Product) => ({ ...product }));
   }
 
   getPromotions(): Observable<Promotion[]> {
@@ -604,6 +625,7 @@ export class WaiterDataService {
       status: store.posAvailable ? 'sent' : 'posUnavailable'
     };
     this.receipts.set(receipt.id, receipt);
+    this.addDashboardOrder(receipt, store, waiter, customer, request.items);
     if (location.kind !== 'takeaway') {
       this.addLocationAccountRound(location, waiter, customer, receipt);
     }
@@ -625,6 +647,13 @@ export class WaiterDataService {
       return throwError(() => new Error('No se encuentra el local para reintentar el envío.'));
     }
     receipt.status = store.posAvailable ? 'sent' : 'posUnavailable';
+    const dashboardOrder: ManagerOrder | undefined = this.dashboardOrders.find(
+      (order: ManagerOrder) => order.id === receipt.id
+    );
+    if (dashboardOrder) {
+      dashboardOrder.status = this.managerOrderStatus(receipt.status);
+      this.publishDashboardOrders();
+    }
     return of({
       ...receipt,
       location: { ...receipt.location },
@@ -740,6 +769,139 @@ export class WaiterDataService {
       ...receipt,
       location: { ...receipt.location },
       quote: this.copyQuote(receipt.quote)
+    };
+  }
+
+  private generateHistoricalOrders(): ManagerOrder[] {
+    const now: Date = new Date();
+    const today: Date = new Date(now);
+    today.setHours(0, 0, 0, 0);
+    const orders: ManagerOrder[] = [];
+
+    for (const [storeIndex, store] of this.stores.entries()) {
+      const storeWaiters: Waiter[] = this.waiters.filter(
+        (waiter: Waiter) => waiter.storeId === store.id
+      );
+      if (storeWaiters.length === 0) {
+        continue;
+      }
+
+      for (let dayOffset: number = 29; dayOffset >= 0; dayOffset--) {
+        const orderDate: Date = new Date(today);
+        orderDate.setDate(today.getDate() - dayOffset);
+        const seed: number = Number(this.localDateKey(orderDate).replace(/-/g, '')) + storeIndex * 7919;
+        const random: () => number = this.createSeededRandom(seed);
+        const isWeekend: boolean = orderDate.getDay() === 0 || orderDate.getDay() === 6;
+        const orderCount: number = isWeekend ? 9 : 5;
+
+        for (let orderIndex: number = 0; orderIndex < orderCount; orderIndex++) {
+          const isPeakHour: boolean = random() < 0.7;
+          const peakHours: number[] = [8, 9, 10, 11, 16, 17, 18];
+          const hour: number = isPeakHour
+            ? peakHours[Math.floor(random() * peakHours.length)]
+            : 7 + Math.floor(random() * 14);
+          const minute: number = Math.floor(random() * 60);
+          const createdAt: Date = new Date(orderDate);
+          createdAt.setHours(hour, minute, 0, 0);
+          if (dayOffset === 0 && createdAt > now) {
+            continue;
+          }
+
+          const waiter: Waiter = storeWaiters[Math.floor(random() * storeWaiters.length)];
+          const customer: Customer | null = random() < 0.72
+            ? this.customers[Math.floor(random() * this.customers.length)]
+            : null;
+          const products: Product[] = [...this.products];
+          const lineCount: number = 1 + Math.floor(random() * 3);
+          const lines: ManagerOrderLine[] = [];
+          for (let lineIndex: number = 0; lineIndex < lineCount; lineIndex++) {
+            const productIndex: number = Math.floor(random() * products.length);
+            const product: Product = products.splice(productIndex, 1)[0];
+            lines.push({
+              productId: product.id,
+              quantity: 1 + Math.floor(random() * 3)
+            });
+          }
+          const totalCents: number = lines.reduce(
+            (total: number, line: ManagerOrderLine) => {
+              const product: Product | undefined = this.products.find(
+                (candidate: Product) => candidate.id === line.productId
+              );
+              return total + (product?.unitPriceCents ?? 0) * line.quantity;
+            },
+            0
+          );
+          const hasTpvError: boolean = !store.posAvailable || random() < 0.04;
+          orders.push({
+            id: `history-${store.id}-${this.localDateKey(orderDate)}-${orderIndex}`,
+            createdAt: createdAt.toISOString(),
+            storeId: store.id,
+            storeName: store.name,
+            waiterId: waiter.id,
+            waiterName: waiter.name,
+            customerId: customer?.id ?? null,
+            customerName: customer?.fullName ?? null,
+            totalCents,
+            status: hasTpvError ? 'TPV_ERROR' : 'SENT',
+            lines
+          });
+        }
+      }
+    }
+
+    return orders.sort(
+      (first: ManagerOrder, second: ManagerOrder) =>
+        new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime()
+    );
+  }
+
+  private createSeededRandom(seed: number): () => number {
+    let state: number = seed;
+    return (): number => {
+      state = (state * 1664525 + 1013904223) % 4294967296;
+      return state / 4294967296;
+    };
+  }
+
+  private addDashboardOrder(
+    receipt: OrderReceipt,
+    store: Store,
+    waiter: Waiter,
+    customer: Customer | null,
+    lines: OrderLineInput[]
+  ): void {
+    this.dashboardOrders.push({
+      id: receipt.id,
+      createdAt: new Date().toISOString(),
+      storeId: store.id,
+      storeName: store.name,
+      waiterId: waiter.id,
+      waiterName: waiter.name,
+      customerId: customer?.id ?? null,
+      customerName: customer?.fullName ?? null,
+      totalCents: receipt.totalCents,
+      status: this.managerOrderStatus(receipt.status),
+      lines: lines.map((line: OrderLineInput) => ({ ...line }))
+    });
+    this.publishDashboardOrders();
+  }
+
+  private managerOrderStatus(status: OrderReceipt['status']): ManagerOrderStatus {
+    return status === 'posUnavailable' ? 'TPV_ERROR' : 'SENT';
+  }
+
+  private publishDashboardOrders(): void {
+    this.dashboardOrders.sort(
+      (first: ManagerOrder, second: ManagerOrder) =>
+        new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime()
+    );
+    this.dashboardOrdersSubject.next(this.getDashboardOrders());
+  }
+
+  private copyDashboardOrder(order: ManagerOrder): ManagerOrder {
+    return {
+      ...order,
+      lines: order.lines.map((line: ManagerOrderLine) => ({ ...line }))
     };
   }
 
