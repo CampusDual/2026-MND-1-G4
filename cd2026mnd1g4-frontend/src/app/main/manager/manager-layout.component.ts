@@ -1,7 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet
+} from '@angular/router';
 import { combineLatest, filter, startWith } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { WaiterSessionService } from '../waiter/waiter-session.service';
@@ -44,22 +50,22 @@ export class ManagerLayoutComponent implements OnInit {
   alertCount: number = 0;
   readonly homeItem: ManagerMenuItem = {
     label: 'Inicio',
-    icon: '⌂',
+    icon: 'home',
     route: '/main/manager/inicio'
   };
   readonly menuGroups: ManagerMenuGroup[] = [
     {
       id: 'analysis',
       title: 'Análisis',
-      icon: '▤',
+      icon: 'chart',
       items: [
-        { label: 'Resumen', icon: '▤', route: '/main/manager/analisis/resumen' },
-        { label: 'Ventas', icon: '↗', route: '/main/manager/analisis/ventas' },
-        { label: 'Fidelización', icon: '♡', route: '/main/manager/analisis/fidelizacion' },
-        { label: 'Equipo', icon: '♙', route: '/main/manager/analisis/equipo' },
+        { label: 'Resumen', icon: 'chart', route: '/main/manager/analisis/resumen' },
+        { label: 'Ventas', icon: 'trend', route: '/main/manager/analisis/ventas' },
+        { label: 'Fidelización', icon: 'heart', route: '/main/manager/analisis/fidelizacion' },
+        { label: 'Equipo', icon: 'user', route: '/main/manager/analisis/equipo' },
         {
           label: 'Comparar locales',
-          icon: '⇄',
+          icon: 'compare',
           route: '/main/manager/analisis/comparar-locales',
           onlyForAllVenues: true
         }
@@ -68,22 +74,22 @@ export class ManagerLayoutComponent implements OnInit {
     {
       id: 'loyalty',
       title: 'Fidelización',
-      icon: '♡',
+      icon: 'heart',
       items: [
-        { label: 'Promociones', icon: '✦', route: '/main/manager/promociones/activas' },
-        { label: 'Recompensas', icon: '◇', route: '/main/manager/recompensas' },
-        { label: 'Clientes', icon: '◎', route: '/main/manager/clientes' }
+        { label: 'Promociones', icon: 'sparkle', route: '/main/manager/promociones/activas' },
+        { label: 'Recompensas', icon: 'gift', route: '/main/manager/recompensas' },
+        { label: 'Clientes', icon: 'users', route: '/main/manager/clientes' }
       ]
     },
     {
       id: 'business',
       title: 'Negocio',
-      icon: '☕',
+      icon: 'storefront',
       items: [
-        { label: 'Carta y productos', icon: '☕', route: '/main/manager/carta' },
-        { label: 'Vitrina del día', icon: '▦', route: '/main/manager/vitrina' },
-        { label: 'Meseros', icon: '♧', route: '/main/manager/meseros' },
-        { label: 'Locales y dispositivos', icon: '⌑', route: '/main/manager/locales' }
+        { label: 'Carta y productos', icon: 'cup', route: '/main/manager/carta' },
+        { label: 'Vitrina del día', icon: 'grid', route: '/main/manager/vitrina' },
+        { label: 'Meseros', icon: 'user-check', route: '/main/manager/meseros' },
+        { label: 'Locales y dispositivos', icon: 'store-pin', route: '/main/manager/locales' }
       ]
     }
   ];
@@ -161,10 +167,11 @@ export class ManagerLayoutComponent implements OnInit {
   }
 
   isRouteActive(route: string): boolean {
+    const currentPath: string = this.currentPath();
     if (route === '/main/manager/promociones/activas') {
-      return this.router.url.startsWith('/main/manager/promociones/');
+      return currentPath.startsWith('/main/manager/promociones/');
     }
-    return this.router.url === route;
+    return currentPath === route;
   }
 
   goToWaiter(): void {
@@ -204,5 +211,11 @@ export class ManagerLayoutComponent implements OnInit {
       (group: ManagerMenuGroup) => this.isGroupActive(group)
     );
     return activeGroup?.id ?? null;
+  }
+
+  private currentPath(): string {
+    const primaryRoute = this.router.parseUrl(this.router.url).root.children['primary'];
+    const segments: string[] = primaryRoute?.segments.map((segment) => segment.path) ?? [];
+    return `/${segments.join('/')}`;
   }
 }

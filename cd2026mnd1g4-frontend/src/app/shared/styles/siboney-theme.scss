@@ -1,0 +1,131 @@
+:root {
+  --siboney-background: var(--background);
+  --siboney-topbar-background: var(--siboney-background);
+  --siboney-topbar-text: var(--siboney-text);
+  --siboney-topbar-muted: var(--siboney-muted);
+  --siboney-topbar-border: var(--border);
+  --siboney-topbar-control: var(--surface);
+  --siboney-topbar-control-border: var(--border);
+  --siboney-topbar-icon: var(--brand);
+  --siboney-card: var(--surface);
+  --siboney-raised: #F1EEE8;
+  --siboney-border: var(--border);
+  --siboney-primary: var(--brand);
+  --siboney-primary-light: #A9825E;
+  --siboney-chart-primary: var(--siboney-primary);
+  --siboney-chart-comparison: var(--siboney-primary-light);
+  --siboney-caramel: #8A5A2B;
+  --siboney-brand-red: var(--accent);
+  --siboney-botanical: var(--brand-detail);
+  --siboney-text: var(--text);
+  --siboney-muted: var(--muted);
+  --siboney-on-primary: #FFFFFF;
+  --siboney-positive: var(--brand-detail);
+  --siboney-negative: var(--accent);
+  --siboney-warning: #8A5A00;
+  --siboney-category-1: #5B4636;
+  --siboney-category-2: #A9825E;
+  --siboney-category-3: #B3262E;
+  --siboney-category-4: #3E6B35;
+  --siboney-category-5: #D2A16D;
+  --siboney-heat-1: #F7F5F0;
+  --siboney-heat-2: #D9C5AE;
+  --siboney-heat-3: #B29476;
+  --siboney-heat-4: #806047;
+  --siboney-heat-5: #5B4636;
+  --siboney-shadow: var(--shadow-card);
+}
+
+.manager-menu-theme-soft {
+  --siboney-manager-menu-background: #3E3833;
+  --siboney-manager-menu-text: #E9E2DA;
+  --siboney-manager-menu-muted: #B5ABA1;
+  --siboney-manager-menu-border: #4A443E;
+  --siboney-manager-menu-hover: rgba(233, 226, 218, 0.12);
+  --siboney-manager-menu-active-hover: color-mix(in srgb, var(--siboney-primary) 82%, #FFFFFF);
+}
+
+.manager-menu-theme-light {
+  --siboney-manager-menu-background: #ECE6DF;
+  --siboney-manager-menu-text: #3E3833;
+  --siboney-manager-menu-muted: #7A7068;
+  --siboney-manager-menu-border: #DDD5CC;
+  --siboney-manager-menu-hover: rgba(62, 56, 51, 0.08);
+  --siboney-manager-menu-active-hover: color-mix(in srgb, var(--siboney-primary) 82%, #FFFFFF);
+}
+
+.siboney-button {
+  min-height: 44px;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--siboney-border);
+  border-radius: 0.65rem;
+  background: var(--siboney-raised);
+  color: var(--siboney-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.siboney-button-primary {
+  border-color: var(--siboney-caramel);
+  background: var(--siboney-primary);
+  color: var(--siboney-on-primary);
+}
+
+.siboney-card {
+  border: 1px solid var(--siboney-border);
+  border-radius: 0.9rem;
+  background: var(--siboney-card);
+  box-shadow: var(--siboney-shadow);
+}
+
+.siboney-status {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  background: var(--siboney-raised);
+  color: var(--siboney-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.siboney-status-positive {
+  background: color-mix(in srgb, var(--siboney-positive) 18%, transparent);
+  color: var(--siboney-positive);
+}
+
+.siboney-status-negative {
+  background: color-mix(in srgb, var(--siboney-negative) 18%, transparent);
+  color: var(--siboney-negative);
+}
+
+.siboney-status-warning {
+  background: color-mix(in srgb, var(--siboney-warning) 18%, transparent);
+  color: var(--siboney-warning);
+}
+
+.siboney-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--siboney-text);
+  text-align: left;
+}
+
+.siboney-table th {
+  background: var(--siboney-raised);
+  color: var(--siboney-muted);
+  font-weight: 700;
+}
+
+.siboney-table th,
+.siboney-table td {
+  padding: 0.65rem;
+  border-bottom: 1px solid var(--siboney-border);
+}
+
+.siboney-title {
+  color: var(--siboney-text);
+  font-weight: 800;
+}
