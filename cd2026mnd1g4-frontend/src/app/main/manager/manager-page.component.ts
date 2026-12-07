@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { combineLatest, filter } from 'rxjs';
@@ -15,12 +16,43 @@ import { DashboardService } from './dashboard.service';
 import { InsightService } from './insight.service';
 import { SelectedVenueService } from './selected-venue.service';
 import { WaiterDataService } from '../waiter/waiter-data.service';
+import {
+  Product,
+  ProductCategory,
+  Promotion,
+  PromotionKind,
+  PromotionTarget,
+  Store
+} from '../waiter/models/waiter.models';
+import { PromotionService } from './promotion.service';
+
+interface PromotionForm {
+  name: string;
+  kind: PromotionKind;
+  target: PromotionTarget;
+  productId: string;
+  category: ProductCategory;
+  discountPercent: number;
+  storeIds: string[];
+  startDate: string;
+  endDate: string;
+  startTime: string;
+  endTime: string;
+}
+
+interface PromotionTemplate {
+  id: string;
+  label: string;
+  kind: PromotionKind;
+  name: string;
+  discountPercent: number | null;
+}
 
 /** Presenta el Inicio del gerente y las secciones pendientes de implementar. */
 @Component({
   selector: 'app-manager-page',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './manager-page.component.html'
 })
 export class ManagerPageComponent implements OnInit {
@@ -53,6 +85,38 @@ export class ManagerPageComponent implements OnInit {
   };
   insights: DashboardInsight[] = [];
   attentionCount: number = 0;
+  selectedTemplate: boolean = false;
+  promotions: Promotion[] = [];
+  products: Product[] = [];
+  stores: Store[] = [];
+  promotionError: string = '';
+  promotionSaved: string = '';
+  readonly promotionTemplates: PromotionTemplate[] = [
+    { id: 'template-15', label: '−15 %', kind: 'percentage', name: '−15 % en productos', discountPercent: 15 },
+    { id: 'template-20', label: '−20 %', kind: 'percentage', name: '−20 % en productos', discountPercent: 20 },
+    { id: 'template-2x1', label: '2x1', kind: 'twoForOne', name: '2x1 en producto', discountPercent: null },
+    { id: 'template-free', label: 'Producto gratis', kind: 'freeProduct', name: 'Producto gratis', discountPercent: null }
+  ];
+  readonly promotionCategories: { id: ProductCategory; label: string }[] = [
+    { id: 'coffee', label: 'Cafés' },
+    { id: 'drink', label: 'Bebidas frías' },
+    { id: 'pastry', label: 'Bollería' },
+    { id: 'food', label: 'Tostadas y salado' },
+    { id: 'dessert', label: 'Dulces' }
+  ];
+  promotionForm: PromotionForm = {
+    name: '',
+    kind: 'percentage',
+    target: 'product',
+    productId: '',
+    category: 'coffee',
+    discountPercent: 15,
+    storeIds: [],
+    startDate: this.dateInputValue(new Date()),
+    endDate: this.dateInputValue(this.daysFromNow(7)),
+    startTime: '',
+    endTime: ''
+  };
   readonly currentDateLabel: string = new Intl.DateTimeFormat('es-ES', {
     weekday: 'long',
     day: 'numeric',
@@ -65,7 +129,8 @@ export class ManagerPageComponent implements OnInit {
     private readonly dashboardService: DashboardService,
     private readonly insightService: InsightService,
     private readonly dataService: WaiterDataService,
-    private readonly venueService: SelectedVenueService
+    private readonly venueService: SelectedVenueService,
+    private readonly promotionService: PromotionService
   ) {}
 
   ngOnInit(): void {
@@ -79,6 +144,27 @@ export class ManagerPageComponent implements OnInit {
         this.refreshDashboard(this.venueService.selectedVenueId);
       }
     });
+    this.products = this.dataService.getProductsSnapshot();
+    this.stores = this.dataService.getActiveStores();
+    this.promotionForm.storeIds = this.stores.map((store: Store) => store.id);
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const productId: string | null = params.get('productId');
+      const storeId: string | null = params.get('storeId');
+      if (productId) {
+        this.promotionForm.productId = productId;
+        this.promotionForm.target = 'product';
+        this.promotionForm.kind = 'twoForOne';
+        this.promotionForm.name = '2x1 en producto';
+        this.selectedTemplate = true;
+      }
+      if (storeId) {
+        this.promotionForm.storeIds = [storeId];
+      }
+    });
+
+    this.promotions = this.promotionService.getPromotions();
+    this.promotionService.promotions$.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((promotions: Promotion[]) => this.promotions = promotions);
 
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
@@ -222,6 +308,158 @@ export class ManagerPageComponent implements OnInit {
     this.router.navigate([path], { queryParams });
   }
 
+  selectPromotionTemplate(template: PromotionTemplate): void {
+    this.selectedTemplate = true;
+    this.promotionForm.kind = template.kind;
+    this.promotionForm.name = template.name;
+    this.promotionForm.discountPercent = template.discountPercent ?? this.promotionForm.discountPercent;
+    this.promotionForm.target = 'product';
+    this.promotionSaved = '';
+    this.promotionError = '';
+  }
+
+  setPromotionStore(storeId: string, checked: boolean): void {
+    const selected: Set<string> = new Set(this.promotionForm.storeIds);
+    if (checked) {
+      selected.add(storeId);
+    } else {
+      selected.delete(storeId);
+    }
+    this.promotionForm.storeIds = [...selected];
+  }
+
+  setPromotionStoreFromEvent(storeId: string, event: Event): void {
+    if (!(event.target instanceof HTMLInputElement)) {
+      throw new Error('No se pudo leer la selección del local.');
+    }
+    this.setPromotionStore(storeId, event.target.checked);
+  }
+
+  selectAllPromotionStores(): void {
+    this.promotionForm.storeIds = this.stores.map((store: Store) => store.id);
+  }
+
+  storeName(storeId: string): string {
+    return this.stores.find((store: Store) => store.id === storeId)?.name ?? storeId;
+  }
+
+  promotionOriginLabel(origin: Promotion['origin']): string {
+    switch (origin) {
+      case 'manual':
+        return 'Manual';
+      case 'template':
+        return 'Plantilla';
+      case 'automatic':
+        return 'Automática';
+    }
+  }
+
+  promotionTypeLabel(promotion: Promotion): string {
+    if (promotion.kind === 'twoForOne') {
+      return '2x1';
+    }
+    if (promotion.kind === 'freeProduct') {
+      return 'Producto gratis';
+    }
+    const discount: string = `${promotion.discountPercent ?? 0} %`;
+    return promotion.target === 'order' ? `${discount} en el pedido` : `${discount} de descuento`;
+  }
+
+  promotionTargetLabel(promotion: Promotion): string {
+    if (promotion.target === 'order') {
+      return 'Todo el pedido';
+    }
+    if (promotion.target === 'category') {
+      return this.promotionCategories.find((category) => category.id === promotion.category)?.label
+        ?? 'Categoría';
+    }
+    return this.products.find((product: Product) => product.id === promotion.productId)?.name
+      ?? 'Producto';
+  }
+
+  promotionStoresLabel(promotion: Promotion): string {
+    return promotion.storeIds.length === 0
+      ? 'Todos los locales'
+      : promotion.storeIds.map((storeId: string) => this.storeName(storeId)).join(', ');
+  }
+
+  togglePromotion(promotion: Promotion): void {
+    this.promotionService.setActive(promotion.id, !promotion.active);
+  }
+
+  savePromotion(): void {
+    this.promotionError = '';
+    this.promotionSaved = '';
+    if (
+      !this.promotionForm.name.trim()
+      || this.promotionForm.storeIds.length === 0
+      || !this.promotionForm.startDate
+      || !this.promotionForm.endDate
+      || this.promotionForm.endDate < this.promotionForm.startDate
+    ) {
+      this.promotionError = 'Revisa el nombre, los locales y las fechas de la promoción.';
+      return;
+    }
+    if (
+      this.promotionForm.kind === 'percentage'
+      && (!Number.isFinite(this.promotionForm.discountPercent)
+        || this.promotionForm.discountPercent < 5
+        || this.promotionForm.discountPercent > 50)
+    ) {
+      this.promotionError = 'El descuento debe estar entre el 5 % y el 50 %.';
+      return;
+    }
+    if (this.promotionForm.target === 'product' && !this.promotionForm.productId) {
+      this.promotionError = 'Selecciona un producto.';
+      return;
+    }
+    const product: Product | undefined = this.products.find(
+      (candidate: Product) => candidate.id === this.promotionForm.productId
+    );
+    if (this.promotionForm.target === 'product' && !product) {
+      this.promotionError = 'El producto seleccionado no es válido.';
+      return;
+    }
+    if (this.promotionForm.kind !== 'percentage' && this.promotionForm.target === 'order') {
+      this.promotionError = 'El 2x1 y el producto gratis necesitan un producto o categoría.';
+      return;
+    }
+    if (this.promotionForm.kind === 'freeProduct' && this.promotionForm.target !== 'product') {
+      this.promotionError = 'Elige un producto concreto para ofrecerlo gratis.';
+      return;
+    }
+    const discountPercent: number | null = this.promotionForm.kind === 'percentage'
+      ? this.promotionForm.discountPercent
+      : null;
+    const description: string = this.promotionDescription(product?.name ?? null, discountPercent);
+    try {
+      this.promotionService.createPromotion({
+        name: this.promotionForm.name.trim(),
+        description,
+        kind: this.promotionForm.target === 'order' ? 'orderPercentage' : this.promotionForm.kind,
+        target: this.promotionForm.target,
+        productId: this.promotionForm.target === 'product' ? this.promotionForm.productId : null,
+        category: this.promotionForm.target === 'category' ? this.promotionForm.category : null,
+        discountPercent,
+        storeIds: [...this.promotionForm.storeIds],
+        startDate: this.promotionForm.startDate,
+        endDate: this.promotionForm.endDate,
+        startTime: this.promotionForm.startTime || null,
+        endTime: this.promotionForm.endTime || null,
+        origin: this.selectedTemplate ? 'template' : 'manual',
+        active: true
+      });
+    } catch (error: unknown) {
+      this.promotionError = error instanceof Error
+        ? error.message
+        : 'No se ha podido crear la promoción.';
+      return;
+    }
+    this.promotionSaved = 'Promoción creada y activada.';
+    this.promotionForm.name = '';
+    this.selectedTemplate = false;
+  }
+
   private refreshDashboard(storeId: string | null): void {
     this.snapshot = this.dashboardService.getSnapshot(storeId);
     this.insights = this.insightService.getInsights(this.snapshot);
@@ -234,5 +472,37 @@ export class ManagerPageComponent implements OnInit {
       (tab: { label: string; route: string }) => this.router.url.startsWith(tab.route)
     );
     this.activePromotionTab = activeTab?.route ?? this.promotionTabs[0].route;
+  }
+
+  private promotionDescription(productName: string | null, discountPercent: number | null): string {
+    const target: string = this.promotionForm.target === 'order'
+      ? 'todo el pedido'
+      : this.promotionForm.target === 'category'
+        ? `la categoría ${
+          this.promotionCategories.find(
+            (category) => category.id === this.promotionForm.category
+          )?.label ?? this.promotionForm.category
+        }`
+        : productName ?? 'el producto seleccionado';
+    if (this.promotionForm.kind === 'twoForOne') {
+      return `Promoción 2x1 en ${target}.`;
+    }
+    if (this.promotionForm.kind === 'freeProduct') {
+      return `Unidades gratis de ${target}.`;
+    }
+    return `Descuento del ${discountPercent ?? 0} % en ${target}.`;
+  }
+
+  private daysFromNow(days: number): Date {
+    const date: Date = new Date();
+    date.setDate(date.getDate() + days);
+    return date;
+  }
+
+  private dateInputValue(date: Date): string {
+    const year: number = date.getFullYear();
+    const month: string = String(date.getMonth() + 1).padStart(2, '0');
+    const day: string = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 }

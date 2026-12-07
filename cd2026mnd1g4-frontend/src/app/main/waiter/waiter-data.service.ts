@@ -1,11 +1,11 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import { ManagerOrder, ManagerOrderLine, ManagerOrderStatus } from '../manager/manager.models';
+import { PromotionService } from '../manager/promotion.service';
 import { DEMO_CUSTOMERS } from './demo-data/customer.data';
 import { DEMO_CUSTOMER_ORDERS } from './demo-data/customer-order.data';
 import { DEMO_ORDER_LINES } from './demo-data/order-line.data';
 import { DEMO_PRODUCTS } from './demo-data/product.data';
-import { DEMO_PROMOTIONS } from './demo-data/promotion.data';
 import { DEMO_REWARDS } from './demo-data/reward.data';
 import { DEMO_SHOWCASE_STOCK } from './demo-data/showcase-stock.data';
 import { DEMO_SUPPLIERS } from './demo-data/supplier.data';
@@ -143,44 +143,6 @@ export class WaiterDataService {
   private readonly pastryOpeningQuantities: Record<string, Record<string, number>> = {};
   private readonly bakeryStockConfirmations: BakeryStockConfirmation[] = [];
 
-  private readonly promotions: Promotion[] = DEMO_PROMOTIONS.map((promotion) => {
-    if (promotion.kind === 'twoForOne') {
-      if (!promotion.product_id) {
-        throw new Error(`La promoción ${promotion.id} necesita un producto.`);
-      }
-      return {
-        id: promotion.id,
-        name: promotion.name,
-        description: promotion.description,
-        kind: promotion.kind,
-        productId: promotion.product_id
-      };
-    }
-    if (promotion.kind === 'percentage') {
-      if (!promotion.product_id || promotion.discount_percent === null) {
-        throw new Error(`La promoción ${promotion.id} tiene datos incompletos.`);
-      }
-      return {
-        id: promotion.id,
-        name: promotion.name,
-        description: promotion.description,
-        kind: promotion.kind,
-        productId: promotion.product_id,
-        discountPercent: promotion.discount_percent
-      };
-    }
-    if (promotion.discount_percent === null) {
-      throw new Error(`La promoción ${promotion.id} necesita un descuento.`);
-    }
-    return {
-      id: promotion.id,
-      name: promotion.name,
-      description: promotion.description,
-      kind: promotion.kind,
-      discountPercent: promotion.discount_percent
-    };
-  });
-
   private readonly rewards: Reward[] = DEMO_REWARDS.map((reward) => ({
     id: reward.id,
     name: reward.name,
@@ -198,7 +160,7 @@ export class WaiterDataService {
   private nextCustomerNumber: number = 81;
   private nextOrderNumber: number = 1;
 
-  constructor() {
+  constructor(private readonly promotionService: PromotionService = new PromotionService()) {
     for (const store of this.stores) {
       this.pastryStockQuantities[store.id] = { ...this.defaultPastryStockQuantities };
       this.pastryOpeningQuantities[store.id] = { ...this.defaultPastryStockQuantities };
@@ -488,8 +450,11 @@ export class WaiterDataService {
     return this.products.map((product: Product) => ({ ...product }));
   }
 
-  getPromotions(): Observable<Promotion[]> {
-    return of(this.promotions.map((promotion: Promotion) => ({ ...promotion })));
+  getPromotions(storeId?: string, now: Date = new Date()): Observable<Promotion[]> {
+    const promotions: Promotion[] = storeId
+      ? this.promotionService.getAvailablePromotions(storeId, now)
+      : this.promotionService.getPromotions().filter((promotion: Promotion) => promotion.active);
+    return of(promotions);
   }
 
   getRewards(): Observable<Reward[]> {
@@ -500,14 +465,22 @@ export class WaiterDataService {
     items: OrderLineInput[],
     promotionId: string | null,
     rewardId: string | null,
-    customer: Customer | null
+    customer: Customer | null,
+    storeId?: string,
+    now: Date = new Date()
   ): OrderQuote {
     this.validateQuoteItems(items);
     const promotion: Promotion | undefined = promotionId
-      ? this.promotions.find((candidate: Promotion) => candidate.id === promotionId)
+      ? this.promotionService.getPromotion(promotionId)
       : undefined;
     if (promotionId && !promotion) {
       throw new Error('La promoción seleccionada no está disponible.');
+    }
+    if (
+      promotion
+      && (!promotion.active || (storeId && !this.promotionService.isAvailable(promotion, storeId, now)))
+    ) {
+      throw new Error('La promoción seleccionada ya no está disponible para este local.');
     }
 
     const reward: Reward | undefined = rewardId
@@ -591,9 +564,15 @@ export class WaiterDataService {
       0
     );
     const postRewardCents: number = subtotalCents - rewardDiscountCents;
-    const orderDiscountCents: number = promotion?.kind === 'orderPercentage'
-      ? Math.min(postRewardCents, Math.round(postRewardCents * promotion.discountPercent / 100))
-      : 0;
+    const orderDiscountPercent: number | null = promotion?.target === 'order'
+      ? promotion.discountPercent
+      : null;
+    if (promotion?.target === 'order' && orderDiscountPercent === null) {
+      throw new Error(`La promoción ${promotion.id} no tiene un porcentaje válido.`);
+    }
+    const orderDiscountCents: number = orderDiscountPercent === null
+      ? 0
+      : Math.min(postRewardCents, Math.round(postRewardCents * orderDiscountPercent / 100));
     const promotionDiscountCents: number = linePromotionDiscountCents + orderDiscountCents;
     const totalDiscountCents: number = rewardDiscountCents + promotionDiscountCents;
     const totalCents: number = Math.max(0, subtotalCents - totalDiscountCents);
@@ -682,7 +661,8 @@ export class WaiterDataService {
         request.items,
         request.promotionId,
         request.rewardId,
-        customer
+        customer,
+        store.id
       );
     } catch (error: unknown) {
       return throwError(() => error instanceof Error
@@ -781,7 +761,13 @@ export class WaiterDataService {
     remainingCents: number,
     promotion: Promotion | undefined
   ): number {
-    if (!promotion || promotion.kind === 'orderPercentage' || promotion.productId !== product.id) {
+    if (!promotion || promotion.target === 'order') {
+      return 0;
+    }
+    const targetMatches: boolean = promotion.target === 'product'
+      ? promotion.productId === product.id
+      : promotion.category === product.category;
+    if (!targetMatches) {
       return 0;
     }
     if (promotion.kind === 'twoForOne') {
@@ -789,6 +775,12 @@ export class WaiterDataService {
         remainingCents,
         Math.floor(remainingQuantity / 2) * product.unitPriceCents
       );
+    }
+    if (promotion.kind === 'freeProduct') {
+      return Math.min(remainingCents, product.unitPriceCents);
+    }
+    if (promotion.discountPercent === null) {
+      throw new Error(`La promoción ${promotion.id} no tiene un porcentaje válido.`);
     }
     return Math.min(
       remainingCents,

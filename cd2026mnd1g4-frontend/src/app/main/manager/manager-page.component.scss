@@ -544,6 +544,309 @@ app-manager-page {
   font-size: 1.2rem;
 }
 
+.manager-promotion-list {
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 1rem;
+}
+
+.manager-promotion-list-heading {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.7rem;
+}
+
+.manager-promotion-list-heading h3,
+.manager-promotion-form-panel h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.manager-promotion-list-heading p,
+.manager-promotion-intro {
+  margin: 0.25rem 0 0;
+  color: var(--siboney-muted);
+  font-size: 0.68rem;
+}
+
+.manager-promotion-cards {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  align-content: start;
+  gap: 0.5rem;
+  overflow: auto;
+  padding-right: 0.2rem;
+}
+
+.manager-promotion-card {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--siboney-border);
+  border-radius: 0.7rem;
+  background: var(--siboney-raised);
+}
+
+.manager-promotion-paused {
+  opacity: 0.7;
+}
+
+.manager-promotion-card-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.manager-promotion-card h4 {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.manager-promotion-card p {
+  margin: 0.2rem 0 0;
+  color: var(--siboney-muted);
+  font-size: 0.62rem;
+}
+
+.manager-promotion-card-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.manager-promotion-origin {
+  padding: 0.22rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--siboney-caramel) 13%, var(--siboney-card));
+  color: var(--siboney-caramel);
+  font-size: 0.58rem;
+  font-weight: 750;
+}
+
+.manager-promotion-switch {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--siboney-text);
+  font-size: 0.63rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.manager-promotion-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.manager-promotion-switch i {
+  position: relative;
+  width: 34px;
+  height: 19px;
+  border-radius: 999px;
+  background: var(--siboney-muted);
+  transition: background 160ms ease;
+}
+
+.manager-promotion-switch i::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #fff;
+  content: '';
+  transition: transform 160ms ease;
+}
+
+.manager-promotion-switch input:checked + i {
+  background: var(--siboney-primary);
+}
+
+.manager-promotion-switch input:checked + i::after {
+  transform: translateX(15px);
+}
+
+.manager-promotion-switch input:focus-visible + i {
+  outline: 2px solid var(--siboney-caramel);
+  outline-offset: 2px;
+}
+
+.manager-promotion-empty {
+  margin: auto;
+  color: var(--siboney-muted);
+  font-size: 0.8rem;
+}
+
+.manager-promotion-form-panel {
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0.9rem 1rem;
+}
+
+.manager-promotion-form-scroll {
+  min-height: 0;
+  overflow: auto;
+  padding-right: 0.25rem;
+}
+
+.manager-promotion-templates {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.manager-promotion-template {
+  display: flex;
+  min-height: 48px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.12rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--siboney-border);
+  border-radius: 0.55rem;
+  background: var(--siboney-raised);
+  color: var(--siboney-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.manager-promotion-template:hover,
+.manager-promotion-template:focus-visible {
+  border-color: var(--siboney-caramel);
+}
+
+.manager-promotion-template strong {
+  color: var(--siboney-caramel);
+  font-size: 0.7rem;
+}
+
+.manager-promotion-template span {
+  color: var(--siboney-muted);
+  font-size: 0.57rem;
+}
+
+.manager-promotion-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.6rem 0.8rem;
+}
+
+.manager-promotion-form > label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--siboney-text);
+  font-size: 0.64rem;
+  font-weight: 700;
+}
+
+.manager-promotion-form input,
+.manager-promotion-form select {
+  width: 100%;
+  min-height: 38px;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--siboney-border);
+  border-radius: 0.45rem;
+  background: var(--siboney-card);
+  color: var(--siboney-text);
+  font: inherit;
+  font-size: 0.7rem;
+}
+
+.manager-promotion-store-picker {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--siboney-border);
+  border-radius: 0.5rem;
+}
+
+.manager-promotion-store-picker legend {
+  padding: 0 0.2rem;
+  color: var(--siboney-text);
+  font-size: 0.64rem;
+  font-weight: 700;
+}
+
+.manager-promotion-store-picker > button {
+  min-height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--siboney-caramel);
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.manager-promotion-store-picker > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.65rem;
+}
+
+.manager-promotion-store-picker label {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--siboney-text);
+  font-size: 0.62rem;
+}
+
+.manager-promotion-store-picker input {
+  width: 15px;
+  min-height: 15px;
+}
+
+.manager-promotion-form-submit {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.7rem;
+}
+
+.manager-promotion-error,
+.manager-promotion-success {
+  flex: 1;
+  margin: 0;
+  font-size: 0.66rem;
+}
+
+.manager-promotion-error {
+  color: var(--siboney-negative);
+}
+
+.manager-promotion-success {
+  color: var(--siboney-positive);
+}
+
+.manager-promotion-coming-soon {
+  gap: 0.5rem;
+  padding: 1rem;
+}
+
+.manager-promotion-coming-soon p {
+  margin: 0;
+  color: var(--siboney-muted);
+  font-size: 0.75rem;
+}
+
 @media (max-width: 760px) {
   :host {
     height: auto;
@@ -565,5 +868,22 @@ app-manager-page {
 
   .manager-panel {
     min-height: 210px;
+  }
+
+  .manager-promotion-form {
+    grid-template-columns: 1fr;
+  }
+
+  .manager-promotion-templates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .manager-promotion-card-main {
+    align-items: flex-start;
+  }
+
+  .manager-promotion-card-actions {
+    flex-direction: column;
+    align-items: flex-end;
   }
 }

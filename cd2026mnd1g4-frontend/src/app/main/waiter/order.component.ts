@@ -74,7 +74,7 @@ export class OrderComponent implements OnInit {
   ngOnInit(): void {
     forkJoin({
       products: this.dataService.getProducts(),
-      promotions: this.dataService.getPromotions(),
+      promotions: this.dataService.getPromotions(this.waiter?.storeId),
       rewards: this.dataService.getRewards()
     }).subscribe({
       next: (data) => {
@@ -191,7 +191,8 @@ export class OrderComponent implements OnInit {
       this.orderItems,
       this.selectedPromotionId,
       this.selectedRewardId,
-      this.customer
+      this.customer,
+      this.waiter?.storeId
     );
   }
 

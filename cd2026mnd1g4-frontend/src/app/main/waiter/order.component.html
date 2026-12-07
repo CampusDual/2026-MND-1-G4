@@ -47,6 +47,9 @@
                     (click)="togglePromotion(promotion)"
                   >
                     <strong>{{ promotion.name }}</strong>
+                    @if (promotion.origin === 'automatic') {
+                      <span class="waiter-offer-last-minute">Última hora</span>
+                    }
                     <small>{{ promotion.description }}</small>
                   </button>
                 }

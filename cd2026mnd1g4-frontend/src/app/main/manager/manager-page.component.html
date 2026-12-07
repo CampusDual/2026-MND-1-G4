@@ -133,11 +133,160 @@
         }
       </nav>
     </header>
-    <div class="manager-promotion-content">
-      <span class="manager-coming-soon-icon" aria-hidden="true">✦</span>
-      <h3>{{ activePromotionTab === '/main/manager/promociones/activas' ? 'Promociones activas' : activePromotionTab === '/main/manager/promociones/sugerencias' ? 'Sugerencias automáticas' : 'Nueva promoción' }}</h3>
-      <span class="manager-coming-soon-badge">Próximamente</span>
-    </div>
+    @if (activePromotionTab === '/main/manager/promociones/activas') {
+      <section class="manager-promotion-content manager-promotion-list" aria-label="Promociones">
+        <div class="manager-promotion-list-heading">
+          <div>
+            <h3>Promociones del distribuidor</h3>
+            <p>Activa o pausa cada oferta para las tablets.</p>
+          </div>
+          <button type="button" class="manager-button manager-button-secondary"
+            (click)="navigateTo('/main/manager/promociones/nueva')">Nueva promoción</button>
+        </div>
+        <div class="manager-promotion-cards">
+          @for (promotion of promotions; track promotion.id) {
+            <article class="manager-promotion-card" [class.manager-promotion-paused]="!promotion.active">
+              <div class="manager-promotion-card-main">
+                <div>
+                  <h4>{{ promotion.name }}</h4>
+                  <p>{{ promotionTypeLabel(promotion) }} · {{ promotionTargetLabel(promotion) }}</p>
+                  <p>{{ promotionStoresLabel(promotion) }}</p>
+                  <p>
+                    {{ promotion.startDate ? promotion.startDate : 'Sin fecha de inicio' }}
+                    – {{ promotion.endDate ? promotion.endDate : 'Sin fecha de fin' }}
+                    · {{ promotion.startTime && promotion.endTime
+                      ? promotion.startTime + '–' + promotion.endTime
+                      : 'Todo el día' }}
+                  </p>
+                </div>
+                <div class="manager-promotion-card-actions">
+                  <span class="manager-promotion-origin">{{ promotionOriginLabel(promotion.origin) }}</span>
+                  <label class="manager-promotion-switch">
+                    <span>{{ promotion.active ? 'Activa' : 'Pausada' }}</span>
+                    <input type="checkbox" [checked]="promotion.active"
+                      [attr.aria-label]="(promotion.active ? 'Pausar ' : 'Activar ') + promotion.name"
+                      (change)="togglePromotion(promotion)">
+                    <i aria-hidden="true"></i>
+                  </label>
+                </div>
+              </div>
+            </article>
+          } @empty {
+            <p class="manager-promotion-empty">Todavía no hay promociones. Crea una para empezar.</p>
+          }
+        </div>
+      </section>
+    } @else if (activePromotionTab === '/main/manager/promociones/nueva') {
+      <section class="manager-promotion-content manager-promotion-form-panel">
+        <div class="manager-promotion-form-scroll">
+          <h3>Nueva promoción</h3>
+          <p class="manager-promotion-intro">Elige una plantilla o configura una oferta propia.</p>
+          <div class="manager-promotion-templates" aria-label="Plantillas">
+            @for (template of promotionTemplates; track template.id) {
+              <button type="button" class="manager-promotion-template"
+                (click)="selectPromotionTemplate(template)">
+                <strong>{{ template.label }}</strong>
+                <span>{{ template.name }}</span>
+              </button>
+            }
+          </div>
+          <form class="manager-promotion-form" (ngSubmit)="savePromotion()">
+            <label>
+              Nombre
+              <input type="text" name="promotionName" required maxlength="80"
+                [(ngModel)]="promotionForm.name" placeholder="−25 % en cafés">
+            </label>
+            <label>
+              Tipo
+              <select name="promotionKind" [(ngModel)]="promotionForm.kind">
+                <option value="percentage">Porcentaje</option>
+                <option value="twoForOne">2x1</option>
+                <option value="freeProduct">Producto gratis</option>
+              </select>
+            </label>
+            @if (promotionForm.kind === 'percentage') {
+              <label>
+                Descuento (%)
+                <input type="number" name="promotionPercent" min="5" max="50" required
+                  [(ngModel)]="promotionForm.discountPercent">
+              </label>
+            }
+            <label>
+              Aplicar a
+              <select name="promotionTarget" [(ngModel)]="promotionForm.target">
+                <option value="product">Producto</option>
+                <option value="category">Categoría</option>
+                <option value="order">Todo el pedido</option>
+              </select>
+            </label>
+            @if (promotionForm.target === 'product') {
+              <label>
+                Producto
+                <select name="promotionProduct" required [(ngModel)]="promotionForm.productId">
+                  <option value="">Selecciona un producto</option>
+                  @for (product of products; track product.id) {
+                    <option [value]="product.id">{{ product.name }}</option>
+                  }
+                </select>
+              </label>
+            } @else if (promotionForm.target === 'category') {
+              <label>
+                Categoría
+                <select name="promotionCategory" [(ngModel)]="promotionForm.category">
+                  @for (category of promotionCategories; track category.id) {
+                    <option [value]="category.id">{{ category.label }}</option>
+                  }
+                </select>
+              </label>
+            }
+            <fieldset class="manager-promotion-store-picker">
+              <legend>Locales</legend>
+              <button type="button" (click)="selectAllPromotionStores()">Todos</button>
+              <div>
+                @for (store of stores; track store.id) {
+                  <label>
+                    <input type="checkbox" [checked]="promotionForm.storeIds.includes(store.id)"
+                      (change)="setPromotionStoreFromEvent(store.id, $event)">
+                    {{ store.name }}
+                  </label>
+                }
+              </div>
+            </fieldset>
+            <label>
+              Fecha de inicio
+              <input type="date" name="promotionStartDate" required [(ngModel)]="promotionForm.startDate">
+            </label>
+            <label>
+              Fecha de fin
+              <input type="date" name="promotionEndDate" required [(ngModel)]="promotionForm.endDate">
+            </label>
+            <label>
+              Desde (opcional)
+              <input type="time" name="promotionStartTime" [(ngModel)]="promotionForm.startTime">
+            </label>
+            <label>
+              Hasta (opcional)
+              <input type="time" name="promotionEndTime" [(ngModel)]="promotionForm.endTime">
+            </label>
+            <div class="manager-promotion-form-submit">
+              @if (promotionError) {
+                <p class="manager-promotion-error" role="alert">{{ promotionError }}</p>
+              }
+              @if (promotionSaved) {
+                <p class="manager-promotion-success" role="status">{{ promotionSaved }}</p>
+              }
+              <button type="submit" class="manager-button manager-button-secondary">Crear y activar</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    } @else {
+      <section class="manager-promotion-content manager-promotion-coming-soon">
+        <span class="manager-coming-soon-icon" aria-hidden="true">✦</span>
+        <h3>Sugerencias automáticas</h3>
+        <p>Las sugerencias y reglas de última hora se incorporarán en la siguiente fase.</p>
+      </section>
+    }
   </section>
 } @else {
   <section class="manager-coming-soon">

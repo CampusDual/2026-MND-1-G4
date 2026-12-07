@@ -95,29 +95,27 @@ export interface BakeryStockConfirmation {
   quantities: Record<string, number>;
 }
 
-export type Promotion =
-  | {
-      id: string;
-      name: string;
-      description: string;
-      kind: 'twoForOne';
-      productId: string;
-    }
-  | {
-      id: string;
-      name: string;
-      description: string;
-      kind: 'percentage';
-      productId: string;
-      discountPercent: number;
-    }
-  | {
-      id: string;
-      name: string;
-      description: string;
-      kind: 'orderPercentage';
-      discountPercent: number;
-    };
+export type PromotionKind = 'twoForOne' | 'percentage' | 'orderPercentage' | 'freeProduct';
+export type PromotionTarget = 'product' | 'category' | 'order';
+export type PromotionOrigin = 'manual' | 'template' | 'automatic';
+
+export interface Promotion {
+  id: string;
+  name: string;
+  description: string;
+  kind: PromotionKind;
+  target: PromotionTarget;
+  productId: string | null;
+  category: ProductCategory | null;
+  discountPercent: number | null;
+  storeIds: string[];
+  startDate: string | null;
+  endDate: string | null;
+  startTime: string | null;
+  endTime: string | null;
+  origin: PromotionOrigin;
+  active: boolean;
+}
 
 export interface Reward {
   id: string;
