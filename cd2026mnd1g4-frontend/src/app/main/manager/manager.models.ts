@@ -4,7 +4,7 @@ export interface ManagerOrderLine {
   quantity: number;
 }
 
-export type ManagerOrderStatus = 'SENT' | 'TPV_ERROR';
+export type ManagerOrderStatus = 'SENT';
 
 export interface ManagerOrder {
   id: string;

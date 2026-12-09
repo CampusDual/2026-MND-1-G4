@@ -45,7 +45,6 @@ export interface Store {
   id: string;
   name: string;
   active: boolean;
-  posAvailable: boolean;
 }
 
 export interface Customer {
@@ -176,7 +175,7 @@ export interface OrderReceipt {
   totalCents: number;
   pointsEarned: number;
   customerPointsAfterOrder: number | null;
-  status: 'sent' | 'posUnavailable';
+  status: 'SENT_TO_TPV';
 }
 
 export type LocationAccountStatus = 'LIBRE' | 'OCUPADA' | 'PENDIENTE_PAGO';

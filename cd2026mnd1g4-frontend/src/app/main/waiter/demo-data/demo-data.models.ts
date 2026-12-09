@@ -4,7 +4,6 @@ export interface DemoVenue {
   distributor_id: string;
   name: string;
   active: boolean;
-  pos_available: boolean;
 }
 
 export interface DemoWaiter {
@@ -76,7 +75,7 @@ export interface DemoCustomerOrder {
   customer_id: string | null;
   channel: 'table' | 'bar' | 'takeaway';
   total_cents: number;
-  status: 'SENT' | 'TPV_ERROR';
+  status: 'SENT';
   promotion_id: string | null;
 }
 

@@ -108,7 +108,7 @@ describe('WaiterDataService', () => {
     )).toThrowError('El cliente no puede realizar el canje seleccionado.');
   });
 
-  it('saves an offline order and retrying does not duplicate its points', async () => {
+  it('sends an order to the TPV and keeps its account available to print', async () => {
     const customer: Customer = await findCustomer('NFC-0001');
     const request: OrderSubmission = {
       waiterId: 'waiter-marta',
@@ -131,14 +131,11 @@ describe('WaiterDataService', () => {
     };
     const firstReceipt: OrderReceipt = await firstValueFrom(service.sendOrder(request));
 
-    expect(firstReceipt.status).toBe('posUnavailable');
+    expect(firstReceipt.status).toBe('SENT_TO_TPV');
     expect(firstReceipt.totalCents).toBe(160);
     expect((await findCustomer('NFC-0001')).points).toBe(71);
-
-    const retriedReceipt: OrderReceipt = await firstValueFrom(service.retryOrder(firstReceipt.id));
-
-    expect(retriedReceipt.status).toBe('posUnavailable');
-    expect((await findCustomer('NFC-0001')).points).toBe(71);
+    await firstValueFrom(service.printTicket(firstReceipt.id));
+    expect(service.getLocationAccountSummary('bar-b3').status).toBe('PENDIENTE_PAGO');
   });
 
   async function findCustomer(keyTagCode: string): Promise<Customer> {

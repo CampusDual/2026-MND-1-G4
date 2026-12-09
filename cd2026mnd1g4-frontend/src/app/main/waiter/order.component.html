@@ -168,29 +168,13 @@
             }
 
             @if (receipt) {
-              @if (receipt.status === 'posUnavailable') {
-                <p class="waiter-message waiter-message-error" role="alert">
-                  Pedido guardado · {{ receipt.location.label }}, pero el TPV no respondió
-                </p>
-                <button class="waiter-button waiter-button-secondary" type="button" [disabled]="isRetrying" (click)="retryPos()">
-                  {{ isRetrying ? 'Reintentando…' : 'Reintentar' }}
-                </button>
-              } @else {
-                <p class="waiter-message waiter-message-success" role="status">
-                  Comanda enviada · {{ receipt.location.label }}. Se han añadido {{ receipt.pointsEarned }} puntos.
-                </p>
-              }
-              @if (retryMessage) {
-                <p class="waiter-message" role="status">{{ retryMessage }}</p>
-              }
-              @if (retryErrorMessage) {
-                <p class="waiter-message waiter-message-error" role="alert">{{ retryErrorMessage }}</p>
-              }
+              <p class="waiter-message waiter-message-success" role="status">
+                Comanda enviada · {{ receipt.location.label }}
+              </p>
               <div class="waiter-ticket-actions">
                 <button
                   class="waiter-button"
                   type="button"
-                  [disabled]="receipt.status === 'posUnavailable' || isRetrying"
                   (click)="finishOrder()"
                 >Terminar</button>
                 <button class="waiter-button waiter-button-secondary" type="button" (click)="printTicket()">Imprimir ticket</button>

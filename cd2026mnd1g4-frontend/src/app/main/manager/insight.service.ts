@@ -25,37 +25,12 @@ export class InsightService {
 
   private buildInsights(snapshot: DashboardSnapshot, now: Date): DashboardInsight[] {
     const insights: DashboardInsight[] = [
-      ...this.tpvInsights(snapshot.todayOrders),
       ...this.lowSalesInsights(snapshot.forecast.byVenue, now),
       ...this.surplusInsights(snapshot.bakery),
       ...this.vipInsights(snapshot.customers.vipAtRisk),
       ...this.goodNewsInsights(snapshot.forecast.byVenue, snapshot.todayOrders)
     ];
     return insights;
-  }
-
-  private tpvInsights(orders: ManagerOrder[]): DashboardInsight[] {
-    const countsByVenue: Map<string, { name: string; count: number }> = new Map();
-    for (const order of orders) {
-      if (order.status !== 'TPV_ERROR') {
-        continue;
-      }
-      const current = countsByVenue.get(order.storeId) ?? { name: order.storeName, count: 0 };
-      current.count += 1;
-      countsByVenue.set(order.storeId, current);
-    }
-
-    return [...countsByVenue.entries()]
-      .sort((first, second) => second[1].count - first[1].count)
-      .map(([storeId, details]) => ({
-        id: `tpv-${storeId}`,
-        severity: 'problem',
-        message: `${details.count} ${details.count === 1 ? 'pedido con error' : 'pedidos con error'} de TPV en ${details.name}`,
-        detail: 'Revisa su estado antes de volver a enviar los pedidos.',
-        actionLabel: 'Ver pedidos',
-        route: '/main/manager/analisis/ventas',
-        storeId
-      }));
   }
 
   private lowSalesInsights(venues: ForecastVenue[], now: Date): DashboardInsight[] {

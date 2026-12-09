@@ -78,8 +78,7 @@ export class WaiterDataService {
   private readonly stores: Store[] = DEMO_VENUES.map((venue) => ({
     id: venue.id,
     name: venue.name,
-    active: venue.active,
-    posAvailable: venue.pos_available
+    active: venue.active
   }));
 
   private readonly floorLocations: FloorLocation[] = [
@@ -689,7 +688,7 @@ export class WaiterDataService {
       totalCents: quote.totalCents,
       pointsEarned: quote.pointsEarned,
       customerPointsAfterOrder: quote.customerPointsAfterOrder,
-      status: store.posAvailable ? 'sent' : 'posUnavailable'
+      status: 'SENT_TO_TPV'
     };
     this.receipts.set(receipt.id, receipt);
     this.addDashboardOrder(receipt, store, waiter, customer, request.items, request.promotionId);
@@ -699,38 +698,19 @@ export class WaiterDataService {
     return of(receipt);
   }
 
-  retryOrder(receiptId: string): Observable<OrderReceipt> {
+  printTicket(receiptId: string): Observable<void> {
     const receipt: OrderReceipt | undefined = this.receipts.get(receiptId);
     if (!receipt) {
-      return throwError(() => new Error('No se encuentra el pedido guardado para reintentar el envío.'));
-    }
-    const waiter: Waiter | undefined = this.waiters.find(
-      (candidate: Waiter) => candidate.id === receipt.waiterId
-    );
-    const store: Store | undefined = waiter
-      ? this.stores.find((candidate: Store) => candidate.id === waiter.storeId)
-      : undefined;
-    if (!store) {
-      return throwError(() => new Error('No se encuentra el local para reintentar el envío.'));
-    }
-    receipt.status = store.posAvailable ? 'sent' : 'posUnavailable';
-    const dashboardOrder: ManagerOrder | undefined = this.dashboardOrders.find(
-      (order: ManagerOrder) => order.id === receipt.id
-    );
-    if (dashboardOrder) {
-      dashboardOrder.status = this.managerOrderStatus(receipt.status);
-      this.publishDashboardOrders();
-    }
-    return of({
-      ...receipt,
-      location: { ...receipt.location },
-      quote: this.copyQuote(receipt.quote)
-    });
-  }
-
-  printTicket(receiptId: string): Observable<void> {
-    if (!this.receipts.has(receiptId)) {
       return throwError(() => new Error('No se encuentra el pedido para imprimir el ticket.'));
+    }
+    if (receipt.location.kind !== 'takeaway') {
+      const account: LocationAccount | undefined =
+        this.locationAccounts.get(receipt.location.id);
+      if (!account) {
+        return throwError(() => new Error('No hay una cuenta abierta para esta ubicación.'));
+      }
+      account.status = 'PENDIENTE_PAGO';
+      this.locationAccountStatuses.set(receipt.location.id, 'PENDIENTE_PAGO');
     }
     return of(void 0);
   }
@@ -942,15 +922,15 @@ export class WaiterDataService {
       customerId: customer?.id ?? null,
       customerName: customer?.fullName ?? null,
       totalCents: receipt.totalCents,
-      status: this.managerOrderStatus(receipt.status),
+      status: this.managerOrderStatus(),
       promotionId,
       lines: lines.map((line: OrderLineInput) => ({ ...line }))
     });
     this.publishDashboardOrders();
   }
 
-  private managerOrderStatus(status: OrderReceipt['status']): ManagerOrderStatus {
-    return status === 'posUnavailable' ? 'TPV_ERROR' : 'SENT';
+  private managerOrderStatus(): ManagerOrderStatus {
+    return 'SENT';
   }
 
   private publishDashboardOrders(): void {

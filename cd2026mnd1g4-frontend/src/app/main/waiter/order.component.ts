@@ -48,11 +48,8 @@ export class OrderComponent implements OnInit {
   stockByProductId: Record<string, number> = {};
   errorMessage: string = '';
   printMessage: string = '';
-  retryMessage: string = '';
-  retryErrorMessage: string = '';
   isLoading: boolean = true;
   isSending: boolean = false;
-  isRetrying: boolean = false;
   receipt: OrderReceipt | null = null;
   submittedQuote: OrderQuote | null = null;
 
@@ -227,28 +224,6 @@ export class OrderComponent implements OnInit {
     });
   }
 
-  retryPos(): void {
-    if (!this.receipt || this.isRetrying || this.receipt.status !== 'posUnavailable') {
-      return;
-    }
-    this.retryMessage = '';
-    this.retryErrorMessage = '';
-    this.isRetrying = true;
-    this.dataService.retryOrder(this.receipt.id).subscribe({
-      next: (receipt: OrderReceipt) => {
-        this.receipt = receipt;
-        this.retryMessage = receipt.status === 'sent'
-          ? `El TPV respondió y se ha enviado · ${receipt.location.label}.`
-          : `El TPV sigue sin responder. El pedido permanece guardado · ${receipt.location.label}.`;
-        this.isRetrying = false;
-      },
-      error: (error: Error) => {
-        this.retryErrorMessage = error.message || 'No se ha podido reintentar el envío al TPV.';
-        this.isRetrying = false;
-      }
-    });
-  }
-
   printTicket(): void {
     if (!this.receipt) {
       return;
@@ -271,7 +246,7 @@ export class OrderComponent implements OnInit {
   }
 
   finishOrder(): void {
-    if (!this.receipt || this.receipt.status === 'posUnavailable' || this.isRetrying) {
+    if (!this.receipt) {
       return;
     }
     this.sessionService.clearCustomer();
