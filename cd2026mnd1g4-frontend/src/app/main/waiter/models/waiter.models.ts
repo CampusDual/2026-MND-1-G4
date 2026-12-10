@@ -101,7 +101,15 @@ export interface Product {
   active: boolean;
   unitPriceCents: number;
   costCents: number;
+  costPrice: number;
+  unitWeightGrams: number;
+  supplierId: string;
   perishable: boolean;
+}
+
+export interface Supplier {
+  id: string;
+  name: string;
 }
 
 export type CustomerOrderStatus = 'SENT_TO_TPV';
@@ -145,9 +153,14 @@ export interface BakeryStockSnapshotItem extends BakeryStockItem {
 export interface BakeryStockConfirmation {
   id: string;
   confirmedAt: string;
+  venueId: string;
   waiterId: string;
   waiterName: string;
   quantities: Record<string, number>;
+  receivedQuantities: Record<string, number>;
+  unitCostsCents: Record<string, number>;
+  isHistorical?: boolean;
+  isReplenishment?: boolean;
 }
 
 export type PromotionKind = 'twoForOne' | 'percentage' | 'orderPercentage' | 'freeProduct';

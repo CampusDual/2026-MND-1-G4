@@ -107,9 +107,9 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
     "name": "Croissant",
     "category": "pastry",
     "sale_price_cents": 160,
-    "cost_cents": 72,
+    "cost_cents": 60,
     "is_perishable": true,
-    "supplier_id": "supplier-obrador"
+    "supplier_id": "supplier-ferreiro"
   },
   {
     "id": "pastry-chocolate-napolitana",
@@ -117,9 +117,9 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
     "name": "Napolitana de chocolate",
     "category": "pastry",
     "sale_price_cents": 180,
-    "cost_cents": 81,
+    "cost_cents": 68,
     "is_perishable": true,
-    "supplier_id": "supplier-obrador"
+    "supplier_id": "supplier-ferreiro"
   },
   {
     "id": "pastry-madeleine",
@@ -127,9 +127,9 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
     "name": "Magdalena",
     "category": "pastry",
     "sale_price_cents": 120,
-    "cost_cents": 54,
+    "cost_cents": 45,
     "is_perishable": true,
-    "supplier_id": "supplier-obrador"
+    "supplier_id": "supplier-ferreiro"
   },
   {
     "id": "pastry-chocolate-muffin",
@@ -137,9 +137,9 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
     "name": "Muffin de chocolate",
     "category": "pastry",
     "sale_price_cents": 220,
-    "cost_cents": 99,
+    "cost_cents": 83,
     "is_perishable": true,
-    "supplier_id": "supplier-obrador"
+    "supplier_id": "supplier-afonte"
   },
   {
     "id": "pastry-homemade-sponge",
@@ -147,9 +147,9 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
     "name": "Bizcocho casero",
     "category": "pastry",
     "sale_price_cents": 200,
-    "cost_cents": 90,
+    "cost_cents": 75,
     "is_perishable": true,
-    "supplier_id": "supplier-obrador"
+    "supplier_id": "supplier-afonte"
   },
   {
     "id": "pastry-grandmother-cake",
@@ -157,9 +157,9 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
     "name": "Tarta de la abuela",
     "category": "pastry",
     "sale_price_cents": 320,
-    "cost_cents": 144,
+    "cost_cents": 120,
     "is_perishable": true,
-    "supplier_id": "supplier-obrador"
+    "supplier_id": "supplier-afonte"
   },
   {
     "id": "food-tomato-toast",
@@ -219,7 +219,7 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
     "sale_price_cents": 390,
     "cost_cents": 160,
     "is_perishable": true,
-    "supplier_id": "supplier-obrador"
+    "supplier_id": "supplier-afonte"
   },
   {
     "id": "dessert-brownie",
@@ -229,7 +229,7 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
     "sale_price_cents": 280,
     "cost_cents": 112,
     "is_perishable": true,
-    "supplier_id": "supplier-obrador"
+    "supplier_id": "supplier-afonte"
   },
   {
     "id": "dessert-custard",
@@ -239,7 +239,7 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
     "sale_price_cents": 250,
     "cost_cents": 100,
     "is_perishable": true,
-    "supplier_id": "supplier-obrador"
+    "supplier_id": "supplier-afonte"
   },
   {
     "id": "dessert-rice-pudding",
@@ -249,6 +249,6 @@ export const DEMO_PRODUCTS: DemoProduct[] = [
     "sale_price_cents": 260,
     "cost_cents": 105,
     "is_perishable": true,
-    "supplier_id": "supplier-obrador"
+    "supplier_id": "supplier-afonte"
   }
 ];

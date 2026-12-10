@@ -83,10 +83,16 @@ export class ManagerLayoutComponent implements OnInit {
           question: '¿Funciona el programa de puntos? ¿Vuelven mis clientes?'
         },
         {
-          label: 'Compras y merma',
+          label: 'Merma',
           icon: 'cart',
-          route: '/main/manager/analisis/compras-merma',
-          question: '¿Cuánto me cuesta lo que vendo y cuánto tiro?'
+          route: '/main/manager/analisis/merma',
+          question: '¿Cuánto producto recibo, vendo y aprovecho?'
+        },
+        {
+          label: 'Compras',
+          icon: 'cart',
+          route: '/main/manager/analisis/compras',
+          question: '¿Qué necesito pedir a mis proveedores?'
         },
         {
           label: 'Equipo',
@@ -283,7 +289,8 @@ export class ManagerLayoutComponent implements OnInit {
     this.isGlobalScope = activeRoute.snapshot.data['scope'] === 'global';
     const currentPath: string = this.currentPath();
     this.isAnalysisPage = currentPath === '/main/manager/sales'
-      || currentPath === '/main/manager/analisis/fidelizacion';
+      || currentPath === '/main/manager/analisis/fidelizacion'
+      || currentPath === '/main/manager/analisis/merma';
     this.openGroupId = this.activeGroupId();
     this.floatingGroupId = null;
     this.updateAlertCount(this.isGlobalScope ? null : this.selectedVenueId);

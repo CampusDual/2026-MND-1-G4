@@ -1,0 +1,173 @@
+<section class="waste-dashboard">
+  <header class="waste-heading">
+    <div>
+      <p class="waste-eyebrow">GERENCIA · ANÁLISIS</p>
+      <h2>Merma</h2>
+    </div>
+    <div class="waste-filters">
+      <div class="waste-period-filter" aria-label="Periodo de merma">
+        @for (period of periods; track period.id) {
+          <button type="button" [class.waste-period-active]="selectedPeriod() === period.id"
+            [attr.aria-pressed]="selectedPeriod() === period.id"
+            (click)="selectPeriod(period.id)">{{ period.label }}</button>
+        }
+      </div>
+      <label class="waste-venue-filter">
+        <span>Local</span>
+        <select [value]="selectedVenueId() ?? ''" (change)="selectVenue($event)" aria-label="Filtrar por local">
+          <option value="">Todos</option>
+          @for (venue of venues; track venue.id) {
+            <option [value]="venue.id">{{ venue.name }}</option>
+          }
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <section class="waste-kpi-grid" aria-label="Indicadores de merma">
+    @for (kpi of stats().kpis; track kpi.id) {
+      <article class="waste-kpi-card">
+        <div class="waste-kpi-title-row">
+          <span>{{ kpi.title }}</span>
+          @if (kpi.id === 'utilization') {
+            <app-info-popover popoverId="waste-utilization-help"
+              ariaLabel="Información sobre aprovechamiento" [small]="true">
+              <p>Unidades vendidas respecto a las unidades recibidas en la vitrina.</p>
+            </app-info-popover>
+          } @else if (kpi.id === 'waste') {
+            <app-info-popover popoverId="waste-cost-help"
+              ariaLabel="Información sobre la merma" [small]="true">
+              <p>Unidades recibidas que no se vendieron, valoradas al coste de compra.</p>
+            </app-info-popover>
+          } @else if (kpi.id === 'rescued') {
+            <app-info-popover popoverId="waste-rescued-help"
+              ariaLabel="Información sobre productos rescatados" [small]="true">
+              <p>Unidades vendidas con promoción de fin de jornada y su importe de venta.</p>
+            </app-info-popover>
+          } @else {
+            <app-info-popover popoverId="waste-food-help"
+              ariaLabel="Información sobre comida salvada" [small]="true">
+              <p>Peso estimado de las unidades vendidas con promoción de fin de jornada.</p>
+            </app-info-popover>
+          }
+        </div>
+        <strong class="waste-kpi-value">{{ primaryValue(kpi) }}</strong>
+        @if (secondaryValue(kpi)) {
+          <span class="waste-kpi-secondary">{{ secondaryValue(kpi) }}</span>
+        }
+        <div class="waste-kpi-change" [class]="variationClass(kpi)">
+          <span aria-hidden="true">{{ variationArrow(kpi) }}</span>
+          <span>{{ variationLabel(kpi) }}</span>
+          <span class="waste-comparison-label">vs. periodo anterior</span>
+        </div>
+      </article>
+    }
+  </section>
+
+  <section class="waste-card waste-evolution">
+    <header class="waste-card-heading">
+      <div>
+        <h3>Evolución de vitrina</h3>
+        <p>{{ stats().seriesTitle }}</p>
+      </div>
+      <div class="waste-chart-legend">
+        <span><i class="waste-legend-sold"></i> Vendido</span>
+        <span><i class="waste-legend-rescued"></i> Rescatado</span>
+        <span><i class="waste-legend-waste"></i> Merma</span>
+      </div>
+    </header>
+    <div class="waste-series" role="img" aria-label="Unidades vendidas, rescatadas y merma en el periodo">
+      @for (point of stats().series; track point.label) {
+        <div class="waste-series-column"
+          [title]="point.label + ': ' + (point.sold + point.rescued) + ' vendidas, ' + point.rescued + ' rescatadas, ' + point.waste + ' de merma'">
+          <div class="waste-series-track">
+            <span class="waste-series-sold" [style.height.%]="point.soldPercent"></span>
+            <span class="waste-series-rescued" [style.height.%]="point.rescuedPercent"></span>
+            <span class="waste-series-waste" [style.height.%]="point.wastePercent"></span>
+          </div>
+          <span class="waste-series-label">{{ point.label }}</span>
+        </div>
+      }
+    </div>
+  </section>
+
+  <div class="waste-bottom-grid">
+    <section class="waste-card waste-products-card">
+      <header class="waste-card-heading">
+        <div>
+          <div class="waste-suggestion-title">
+            <h3>Por producto</h3>
+            <app-info-popover popoverId="waste-product-diagnosis-help"
+              ariaLabel="Cómo se calcula el diagnóstico de productos" [small]="true">
+              <p>El diagnóstico se calcula con las últimas 4 semanas.</p>
+            </app-info-popover>
+          </div>
+        </div>
+      </header>
+      <div class="waste-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Recibido</th>
+              <th>Vendido</th>
+              <th>Merma</th>
+              <th>Agotado</th>
+              <th>Diagnóstico</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (product of stats().products; track product.id) {
+              <tr>
+                <td [title]="product.name">{{ product.name }}</td>
+                <td>{{ formatNumber(product.received) }} {{ unitLabel(product.received) }}</td>
+                <td>{{ formatNumber(product.sold) }} {{ unitLabel(product.sold) }}</td>
+                <td [title]="formatCurrency(product.wasteCostCents)">
+                  {{ formatNumber(product.waste) }} {{ unitLabel(product.waste) }}
+                </td>
+                <td [title]="product.stockoutTimeTitle">
+                  {{ product.stockoutDays > 0
+                    ? product.stockoutDays + ' de ' + product.periodDays
+                      + ' ' + (product.periodDays === 1 ? 'día' : 'días')
+                    : '—' }}
+                </td>
+                <td>
+                  <span class="waste-diagnosis"
+                    [title]="product.diagnosisReason"
+                    [class.waste-diagnosis-short]="product.diagnosis === 'Te quedas corto'"
+                    [class.waste-diagnosis-over]="product.diagnosis === 'Pides de más'"
+                    [class.waste-diagnosis-adjusted]="product.diagnosis === 'Ajustado'">
+                    {{ product.diagnosis }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="waste-card waste-suggestion-card">
+      <header class="waste-card-heading">
+        <div>
+          <div class="waste-suggestion-title">
+            <h3>Pedido sugerido para mañana</h3>
+            <app-info-popover popoverId="waste-suggestion-help"
+              ariaLabel="Cómo se calcula el pedido sugerido" [small]="true">
+              <p>Media vendida ese mismo día de la semana en las últimas 4 semanas, más un 10 %.</p>
+            </app-info-popover>
+          </div>
+          <p>{{ stats().suggestedDay }} · {{ stats().suggestedVenue }}</p>
+        </div>
+      </header>
+      <ul class="waste-suggestion-list">
+        @for (item of stats().suggestions; track item.id) {
+          <li>
+            <span>{{ item.name }}</span>
+            <strong>{{ formatNumber(item.quantity) }} {{ unitLabel(item.quantity) }}</strong>
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+</section>

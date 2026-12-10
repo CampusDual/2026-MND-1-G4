@@ -41,6 +41,7 @@ import {
   Product,
   Promotion,
   Reward,
+  Supplier,
   Store,
   Venue,
   Waiter,
@@ -148,6 +149,9 @@ export class WaiterDataService {
       active: true,
       unitPriceCents: product.sale_price_cents,
       costCents: product.cost_cents,
+      costPrice: product.cost_cents,
+      unitWeightGrams: this.productWeightGrams(product.id),
+      supplierId: product.supplier_id,
       perishable: product.is_perishable
     })
   );
@@ -162,7 +166,7 @@ export class WaiterDataService {
   };
   private readonly pastryStockQuantities: Record<string, Record<string, number>> = {};
   private readonly pastryOpeningQuantities: Record<string, Record<string, number>> = {};
-  private readonly bakeryStockConfirmations: BakeryStockConfirmation[] = [];
+  readonly bakeryStockConfirmations = signal<BakeryStockConfirmation[]>([]);
 
   private readonly rewards: Reward[] = DEMO_REWARDS.map((reward) => ({
     id: reward.id,
@@ -197,17 +201,8 @@ export class WaiterDataService {
     for (const location of this.floorLocations) {
       this.locationAccountStatuses.set(location.id, 'LIBRE');
     }
-    const yesterday: Date = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    yesterday.setHours(9, 0, 0, 0);
-    this.bakeryStockConfirmations.push({
-      id: 'bakery-stock-example',
-      confirmedAt: yesterday.toISOString(),
-      waiterId: 'waiter-andres',
-      waiterName: 'Andrés',
-      quantities: { ...this.defaultPastryStockQuantities }
-    });
     this.dashboardOrders = this.generateHistoricalOrders();
+    this.generateHistoricalShowcaseHistory();
     this.loadLiveOrders();
     this.publishDashboardOrders();
   }
@@ -268,6 +263,13 @@ export class WaiterDataService {
     return DEMO_SUPPLIERS.map((supplier: DemoSupplier) => ({
       ...supplier,
       product_ids: [...supplier.product_ids]
+    }));
+  }
+
+  getSuppliers(): Supplier[] {
+    return DEMO_SUPPLIERS.map((supplier: DemoSupplier) => ({
+      id: supplier.id,
+      name: supplier.name
     }));
   }
 
@@ -361,17 +363,22 @@ export class WaiterDataService {
   }
 
   getBakeryStockConfirmations(): BakeryStockConfirmation[] {
-    return this.bakeryStockConfirmations.map((confirmation: BakeryStockConfirmation) => ({
-      ...confirmation,
-      quantities: { ...confirmation.quantities }
-    }));
+    return this.bakeryStockConfirmations()
+      .filter((confirmation: BakeryStockConfirmation) => !confirmation.isHistorical)
+      .map((confirmation: BakeryStockConfirmation) => ({
+        ...confirmation,
+        quantities: { ...confirmation.quantities },
+        receivedQuantities: { ...confirmation.receivedQuantities },
+        unitCostsCents: { ...confirmation.unitCostsCents }
+      }));
   }
 
   getTodayBakeryStockConfirmation(storeId?: string): BakeryStockConfirmation | null {
     const today: string = this.localDateKey(new Date());
-    return this.bakeryStockConfirmations.find(
+    return this.bakeryStockConfirmations().find(
       (confirmation: BakeryStockConfirmation) =>
-        this.localDateKey(new Date(confirmation.confirmedAt)) === today
+        !confirmation.isHistorical
+        && this.localDateKey(new Date(confirmation.confirmedAt)) === today
         && (!storeId || this.waiters.find((waiter) => waiter.id === confirmation.waiterId)?.storeId === storeId)
     ) ?? null;
   }
@@ -410,22 +417,44 @@ export class WaiterDataService {
     if (!currentQuantities || !openingQuantities) {
       throw new Error('No se encuentra el local de la vitrina.');
     }
+    const confirmedAt: Date = new Date();
+    const today: string = this.localDateKey(confirmedAt);
+    const hasConfirmedToday: boolean = this.bakeryStockConfirmations().some(
+      (entry: BakeryStockConfirmation) => !entry.isHistorical
+        && entry.venueId === waiter.storeId
+        && this.localDateKey(new Date(entry.confirmedAt)) === today
+    );
+    const receivedQuantities: Record<string, number> = {};
+    const unitCostsCents: Record<string, number> = {};
     for (const product of pastryProducts) {
+      receivedQuantities[product.id] = hasConfirmedToday
+        ? Math.max(0, updatedQuantities[product.id] - currentQuantities[product.id])
+        : updatedQuantities[product.id];
+      unitCostsCents[product.id] = product.costPrice;
       currentQuantities[product.id] = updatedQuantities[product.id];
       openingQuantities[product.id] = updatedQuantities[product.id];
     }
 
     const confirmation: BakeryStockConfirmation = {
-      id: `bakery-stock-${Date.now()}-${this.bakeryStockConfirmations.length}`,
-      confirmedAt: new Date().toISOString(),
+      id: `bakery-stock-${Date.now()}-${this.bakeryStockConfirmations().length}`,
+      confirmedAt: confirmedAt.toISOString(),
+      venueId: waiter.storeId,
       waiterId: waiter.id,
       waiterName: waiter.name,
-      quantities: updatedQuantities
+      quantities: updatedQuantities,
+      receivedQuantities,
+      unitCostsCents,
+      isReplenishment: hasConfirmedToday
+        && Object.values(receivedQuantities).some((quantity: number) => quantity > 0)
     };
-    this.bakeryStockConfirmations.unshift(confirmation);
+    this.bakeryStockConfirmations.update((history: BakeryStockConfirmation[]) =>
+      [confirmation, ...history]
+    );
     return {
       ...confirmation,
-      quantities: { ...confirmation.quantities }
+      quantities: { ...confirmation.quantities },
+      receivedQuantities: { ...confirmation.receivedQuantities },
+      unitCostsCents: { ...confirmation.unitCostsCents }
     };
   }
 
@@ -912,7 +941,7 @@ export class WaiterDataService {
     const salesOrders: CustomerOrder[] = [];
     const salesOrderLines: OrderLine[] = [];
     const pointsMovements: PointsMovement[] = [];
-    const historicalOrderCount: number = 62 * this.stores.reduce(
+    const historicalOrderCount: number = 90 * this.stores.reduce(
       (total: number, store: Store) =>
         total + (store.id === 'store-main' ? 70 : 65),
       0
@@ -924,7 +953,7 @@ export class WaiterDataService {
       this.customers.map((customer: Customer) => [customer.id, customer.points])
     );
 
-    for (let dayOffset: number = 61; dayOffset >= 0; dayOffset -= 1) {
+    for (let dayOffset: number = 89; dayOffset >= 0; dayOffset -= 1) {
       for (let venueIndex: number = 0; venueIndex < this.stores.length; venueIndex += 1) {
         const store: Store = this.stores[venueIndex];
         const orderCount: number = venueIndex === 0 ? 70 : 65;
@@ -1088,6 +1117,132 @@ export class WaiterDataService {
     );
   }
 
+  private generateHistoricalShowcaseHistory(): void {
+    const now: Date = new Date();
+    const today: Date = new Date(now);
+    today.setHours(0, 0, 0, 0);
+    const pastryProducts: Product[] = this.products.filter(
+      (product: Product) => product.category === 'pastry'
+    );
+    const waiterByStore: Map<string, Waiter> = new Map(
+      this.waiters.map((waiter: Waiter) => [waiter.storeId, waiter])
+    );
+    const orderById: Map<string, CustomerOrder> = new Map(
+      this.salesOrders().map((order: CustomerOrder) => [order.id, order])
+    );
+    const salesByDayProduct: Map<string, number> = new Map();
+    for (const line of this.salesOrderLines()) {
+      const order: CustomerOrder | undefined = orderById.get(line.orderId);
+      if (!order) {
+        continue;
+      }
+      const product: Product | undefined = pastryProducts.find(
+        (candidate: Product) => candidate.id === line.productId
+      );
+      if (!product) {
+        continue;
+      }
+      const dayKey: string = this.localDateKey(new Date(order.createdAt));
+      const key: string = `${dayKey}|${order.venueId}|${product.id}`;
+      salesByDayProduct.set(key, (salesByDayProduct.get(key) ?? 0) + line.quantity);
+    }
+
+    const history: BakeryStockConfirmation[] = [];
+    for (let dayOffset: number = 89; dayOffset >= 0; dayOffset -= 1) {
+      const date: Date = new Date(today);
+      date.setDate(today.getDate() - dayOffset);
+      const dayKey: string = this.localDateKey(date);
+      for (let venueIndex: number = 0; venueIndex < this.stores.length; venueIndex += 1) {
+        const store: Store = this.stores[venueIndex];
+        const waiter: Waiter | undefined = waiterByStore.get(store.id);
+        if (!waiter) {
+          throw new Error(`No se encuentra el camarero para el local ${store.id}.`);
+        }
+        const morningQuantities: Record<string, number> = {};
+        const replenishmentQuantities: Record<string, number> = {};
+        const unitCostsCents: Record<string, number> = {};
+        pastryProducts.forEach((product: Product, productIndex: number) => {
+          const key: string = `${dayKey}|${store.id}|${product.id}`;
+          const sold: number = salesByDayProduct.get(key) ?? 0;
+          const hasReplenishment: boolean = (dayOffset + productIndex + venueIndex) % 4 === 0;
+          const received: number = sold === 0
+            ? dayOffset % 3 === productIndex % 3 ? 1 : 0
+            : Math.ceil(sold * (hasReplenishment ? 1.16 : 1.12));
+          const morning: number = hasReplenishment
+            ? Math.max(1, Math.floor(received * 0.72))
+            : received;
+          morningQuantities[product.id] = morning;
+          replenishmentQuantities[product.id] = Math.max(0, received - morning);
+          unitCostsCents[product.id] = this.historicalUnitCost(product, date);
+        });
+
+        const morningAt: Date = new Date(date);
+        morningAt.setHours(7, 30, 0, 0);
+        if (morningAt <= now) {
+          history.push({
+            id: `showcase-${store.id}-${dayOffset}-morning`,
+            confirmedAt: morningAt.toISOString(),
+            venueId: store.id,
+            waiterId: waiter.id,
+            waiterName: waiter.name,
+            quantities: { ...morningQuantities },
+            receivedQuantities: { ...morningQuantities },
+            unitCostsCents: { ...unitCostsCents },
+            isHistorical: true,
+            isReplenishment: false
+          });
+        }
+
+        if (Object.values(replenishmentQuantities).some((quantity: number) => quantity > 0)) {
+          const replenishmentAt: Date = new Date(date);
+          replenishmentAt.setHours(13, 15, 0, 0);
+          if (replenishmentAt <= now) {
+            history.push({
+              id: `showcase-${store.id}-${dayOffset}-replenishment`,
+              confirmedAt: replenishmentAt.toISOString(),
+              venueId: store.id,
+              waiterId: waiter.id,
+              waiterName: waiter.name,
+              quantities: { ...replenishmentQuantities },
+              receivedQuantities: { ...replenishmentQuantities },
+              unitCostsCents: { ...unitCostsCents },
+              isHistorical: true,
+              isReplenishment: true
+            });
+          }
+        }
+      }
+    }
+    this.bakeryStockConfirmations.set(history.sort(
+      (first: BakeryStockConfirmation, second: BakeryStockConfirmation) =>
+        new Date(second.confirmedAt).getTime() - new Date(first.confirmedAt).getTime()
+    ));
+  }
+
+  private historicalUnitCost(product: Product, date: Date): number {
+    if (product.supplierId !== 'supplier-ferreiro') {
+      return product.costPrice;
+    }
+    const now: Date = new Date();
+    const monthsAgo: number = Math.max(
+      0,
+      (now.getFullYear() - date.getFullYear()) * 12 + now.getMonth() - date.getMonth()
+    );
+    return Math.round(product.costPrice / Math.pow(1.02, monthsAgo));
+  }
+
+  private productWeightGrams(productId: string): number {
+    const weights: Record<string, number> = {
+      'pastry-croissant': 60,
+      'pastry-chocolate-napolitana': 80,
+      'pastry-madeleine': 50,
+      'pastry-chocolate-muffin': 90,
+      'pastry-homemade-sponge': 100,
+      'pastry-grandmother-cake': 120
+    };
+    return weights[productId] ?? 70;
+  }
+
   private historicalWaiterId(storeId: string, hour: number, seed: number): string {
     if (storeId === 'store-main') {
       return hour < 12
@@ -1150,9 +1305,9 @@ export class WaiterDataService {
   private createHistoricalPromotionSchedule(totalOrders: number): (string | null)[] {
     const schedule: (string | null)[] = new Array(totalOrders).fill(null);
     const targets: { promotionId: string; uses: number }[] = [
-      { promotionId: 'promo-pastry-two-for-one', uses: 80 },
-      { promotionId: 'promo-napolitana-20', uses: 36 },
-      { promotionId: 'promo-order-15', uses: 50 }
+      { promotionId: 'promo-pastry-two-for-one', uses: 120 },
+      { promotionId: 'promo-napolitana-20', uses: 54 },
+      { promotionId: 'promo-order-15', uses: 75 }
     ];
     for (const target of targets) {
       for (let use: number = 0; use < target.uses; use += 1) {
@@ -1209,7 +1364,7 @@ export class WaiterDataService {
           keyTagCode: null,
           points: 40 + (sequence % 8) * 10,
           favoriteProductNames: [],
-          createdAt: this.customerCreatedAt((sequence * 13) % 62),
+          createdAt: this.customerCreatedAt((sequence * 13) % 90),
           registeredVenueId: store.id
         };
         this.customers.push(customer);

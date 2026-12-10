@@ -7,6 +7,7 @@ import { ManagerLayoutComponent } from './main/manager/manager-layout.component'
 import { ManagerPageComponent } from './main/manager/manager-page.component';
 import { SalesPanelComponent } from './main/manager/sales-panel.component';
 import { LoyaltyAnalysisComponent } from './main/manager/loyalty-analysis.component';
+import { WasteAnalysisComponent } from './main/manager/waste-analysis.component';
 import { CustomerIdentifyComponent } from './main/waiter/customer-identify.component';
 import { CustomerRegisterComponent } from './main/waiter/customer-register.component';
 import { WaiterLocationComponent } from './main/waiter/waiter-location.component';
@@ -35,7 +36,9 @@ export const routes: Routes = [
 							{ path: 'resumen', component: ManagerPageComponent, data: { title: 'Resumen', scope: 'venue' } },
 							{ path: 'ventas', pathMatch: 'full', redirectTo: '/main/manager/sales' },
 							{ path: 'fidelizacion', component: LoyaltyAnalysisComponent, data: { title: 'Análisis de fidelización', scope: 'venue' } },
-							{ path: 'compras-merma', component: ManagerPageComponent, data: { title: 'Compras y merma', scope: 'venue' } },
+							{ path: 'merma', component: WasteAnalysisComponent, data: { title: 'Merma', scope: 'venue' } },
+							{ path: 'compras', component: ManagerPageComponent, data: { title: 'Compras', scope: 'venue' } },
+							{ path: 'compras-merma', pathMatch: 'full', redirectTo: 'merma' },
 							{ path: 'equipo', component: ManagerPageComponent, data: { title: 'Equipo', scope: 'venue' } },
 							{ path: 'comparar-locales', component: ManagerPageComponent, data: { title: 'Comparar locales', scope: 'venue' } }
 						]

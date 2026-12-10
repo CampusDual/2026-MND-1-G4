@@ -2,15 +2,25 @@ import { DemoSupplier } from './demo-data.models';
 
 export const DEMO_SUPPLIERS: DemoSupplier[] = [
   {
-    "id": "supplier-obrador",
+    "id": "supplier-ferreiro",
     "distributor_id": "distributor-siboney",
-    "name": "Obrador A Ribeira",
+    "name": "Panadería Ferreiro",
     "supply_type": "bakery",
     "delivery_schedule": "Diario",
     "product_ids": [
       "pastry-croissant",
       "pastry-chocolate-napolitana",
-      "pastry-madeleine",
+      "pastry-madeleine"
+    ],
+    "active": true
+  },
+  {
+    "id": "supplier-afonte",
+    "distributor_id": "distributor-siboney",
+    "name": "Obrador A Fonte",
+    "supply_type": "bakery",
+    "delivery_schedule": "Diario",
+    "product_ids": [
       "pastry-chocolate-muffin",
       "pastry-homemade-sponge",
       "pastry-grandmother-cake",

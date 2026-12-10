@@ -3,7 +3,7 @@ import { DemoSupplierOrder } from './demo-data.models';
 export const DEMO_SUPPLIER_ORDERS: DemoSupplierOrder[] = [
   {
     "id": "supplier-order-001",
-    "supplier_id": "supplier-obrador",
+    "supplier_id": "supplier-afonte",
     "store_id": "store-main",
     "ordered_day_offset": 0,
     "expected_day_offset": 0,
@@ -43,16 +43,16 @@ export const DEMO_SUPPLIER_ORDERS: DemoSupplierOrder[] = [
   },
   {
     "id": "supplier-order-003",
-    "supplier_id": "supplier-obrador",
+    "supplier_id": "supplier-afonte",
     "store_id": "store-outage",
     "ordered_day_offset": 2,
     "expected_day_offset": 1,
     "status": "Incidencia",
     "lines": [
       {
-        "product_id": "pastry-madeleine",
+        "product_id": "pastry-homemade-sponge",
         "quantity": 21,
-        "unit_cost_cents": 54
+        "unit_cost_cents": 75
       },
       {
         "product_id": "pastry-chocolate-muffin",
@@ -83,7 +83,7 @@ export const DEMO_SUPPLIER_ORDERS: DemoSupplierOrder[] = [
   },
   {
     "id": "supplier-order-005",
-    "supplier_id": "supplier-obrador",
+    "supplier_id": "supplier-afonte",
     "store_id": "store-outage",
     "ordered_day_offset": 4,
     "expected_day_offset": 3,
@@ -123,7 +123,7 @@ export const DEMO_SUPPLIER_ORDERS: DemoSupplierOrder[] = [
   },
   {
     "id": "supplier-order-007",
-    "supplier_id": "supplier-obrador",
+    "supplier_id": "supplier-afonte",
     "store_id": "store-main",
     "ordered_day_offset": 8,
     "expected_day_offset": 7,
@@ -135,9 +135,9 @@ export const DEMO_SUPPLIER_ORDERS: DemoSupplierOrder[] = [
         "unit_cost_cents": 99
       },
       {
-        "product_id": "pastry-madeleine",
+        "product_id": "pastry-grandmother-cake",
         "quantity": 14,
-        "unit_cost_cents": 54
+        "unit_cost_cents": 120
       }
     ]
   },
