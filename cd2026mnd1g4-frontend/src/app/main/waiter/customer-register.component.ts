@@ -58,12 +58,19 @@ export class CustomerRegisterComponent {
     }
 
     this.isSaving = true;
+    const waiter: Waiter | null = this.sessionService.currentWaiter();
+    if (!waiter) {
+      this.errorMessage = 'Selecciona un camarero antes de registrar al cliente.';
+      this.isSaving = false;
+      return;
+    }
     const formValue = this.customerForm.getRawValue();
     this.dataService.registerCustomer({
       fullName: formValue.fullName,
       phone: formValue.phone,
       email: formValue.email,
-      keyTagCode: formValue.keyTagCode
+      keyTagCode: formValue.keyTagCode,
+      registeredVenueId: waiter.venueId
     }).subscribe({
       next: (customer: Customer) => {
         this.sessionService.setCustomer(customer);

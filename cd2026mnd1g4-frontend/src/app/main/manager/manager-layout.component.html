@@ -160,16 +160,16 @@
   </aside>
 
   <main class="manager-main">
-    <header class="manager-topbar" [class.manager-topbar-sales]="isSalesPage">
-      <div class="manager-topbar-title">
-        <p>GESTIÓN DEL NEGOCIO</p>
-        <h1>{{ screenTitle }}</h1>
-        @if (screenQuestion) {
-          <span class="manager-topbar-question">{{ screenQuestion }}</span>
-        }
-      </div>
-      <div class="manager-topbar-actions">
-        @if (!isSalesPage) {
+    @if (!isAnalysisPage) {
+      <header class="manager-topbar">
+        <div class="manager-topbar-title">
+          <p>GESTIÓN DEL NEGOCIO</p>
+          <h1>{{ screenTitle }}</h1>
+          @if (screenQuestion) {
+            <span class="manager-topbar-question">{{ screenQuestion }}</span>
+          }
+        </div>
+        <div class="manager-topbar-actions">
           <label class="manager-venue-picker">
             <span>Local</span>
             <select
@@ -188,17 +188,17 @@
               }
             </select>
           </label>
-        }
-        <button class="manager-alert-button" type="button" aria-label="Ver alertas" (click)="goToAlerts()">
-          <span aria-hidden="true">🔔</span>
-          <span class="manager-alert-count">{{ alertCount > 99 ? '99+' : alertCount }}</span>
-        </button>
-        <div class="manager-user">
-          <span class="manager-user-avatar" aria-hidden="true">{{ authService.getAuthenticatedUsername().charAt(0).toUpperCase() }}</span>
-          <span>{{ authService.getAuthenticatedUsername() }}</span>
+          <button class="manager-alert-button" type="button" aria-label="Ver alertas" (click)="goToAlerts()">
+            <span aria-hidden="true">🔔</span>
+            <span class="manager-alert-count">{{ alertCount > 99 ? '99+' : alertCount }}</span>
+          </button>
+          <div class="manager-user">
+            <span class="manager-user-avatar" aria-hidden="true">{{ authService.getAuthenticatedUsername().charAt(0).toUpperCase() }}</span>
+            <span>{{ authService.getAuthenticatedUsername() }}</span>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+    }
 
     <section class="manager-page-host">
       <router-outlet />

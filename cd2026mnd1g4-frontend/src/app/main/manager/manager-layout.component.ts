@@ -47,7 +47,7 @@ export class ManagerLayoutComponent implements OnInit {
   screenTitle: string = 'Inicio';
   screenQuestion: string = '';
   isGlobalScope: boolean = false;
-  isSalesPage: boolean = false;
+  isAnalysisPage: boolean = false;
   isSidebarCollapsed: boolean = false;
   openGroupId: string | null = null;
   floatingGroupId: string | null = null;
@@ -281,7 +281,9 @@ export class ManagerLayoutComponent implements OnInit {
       : routeTitle;
     this.screenQuestion = this.activeMenuItem()?.question ?? '';
     this.isGlobalScope = activeRoute.snapshot.data['scope'] === 'global';
-    this.isSalesPage = this.currentPath() === '/main/manager/sales';
+    const currentPath: string = this.currentPath();
+    this.isAnalysisPage = currentPath === '/main/manager/sales'
+      || currentPath === '/main/manager/analisis/fidelizacion';
     this.openGroupId = this.activeGroupId();
     this.floatingGroupId = null;
     this.updateAlertCount(this.isGlobalScope ? null : this.selectedVenueId);

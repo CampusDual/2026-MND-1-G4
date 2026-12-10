@@ -67,6 +67,20 @@ export interface Customer {
   keyTagCode: string | null;
   points: number;
   favoriteProductNames: string[];
+  createdAt: string;
+  registeredVenueId: string;
+}
+
+export type PointsMovementType = 'EARN' | 'REDEEM';
+
+export interface PointsMovement {
+  id: string;
+  customerId: string;
+  orderId: string | null;
+  movementType: PointsMovementType;
+  points: number;
+  createdAt: string;
+  sourceVenueId?: string;
 }
 
 export interface CustomerRegistration {
@@ -74,6 +88,7 @@ export interface CustomerRegistration {
   phone: string;
   email: string | null;
   keyTagCode: string | null;
+  registeredVenueId: string;
 }
 
 export type ProductCategory = 'coffee' | 'drink' | 'pastry' | 'food' | 'dessert';
@@ -162,6 +177,7 @@ export interface Reward {
   name: string;
   productId: string;
   pointsCost: number;
+  active: boolean;
 }
 
 export interface OrderLineInput {

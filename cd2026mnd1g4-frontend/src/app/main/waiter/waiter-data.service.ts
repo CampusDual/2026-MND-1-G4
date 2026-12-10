@@ -37,6 +37,7 @@ import {
   OrderQuoteLine,
   OrderReceipt,
   OrderSubmission,
+  PointsMovement,
   Product,
   Promotion,
   Reward,
@@ -49,6 +50,8 @@ import {
 interface PersistedLiveOrder {
   order: CustomerOrder;
   lines: OrderLine[];
+  pointsMovements?: PointsMovement[];
+  customer?: Customer;
 }
 
 /** Proporciona datos y operaciones simuladas sustituibles por el servicio HTTP real. */
@@ -73,6 +76,7 @@ export class WaiterDataService {
       warning: '#B3262E',
       error: '#B3262E'
     }
+
   };
 
   private readonly waiters: Waiter[] = DEMO_WAITERS.map((waiter) => ({
@@ -126,8 +130,13 @@ export class WaiterDataService {
       nfcTag: customer.nfc_tag,
       keyTagCode: customer.nfc_tag,
       points: customer.points_balance,
-      favoriteProductNames: this.favoriteProductNames(customer)
+      favoriteProductNames: this.favoriteProductNames(customer),
+      createdAt: this.customerCreatedAt(customer.created_day_offset),
+      registeredVenueId: customer.store_ids[0] ?? DEMO_VENUES[0].id
     })
+  );
+  private readonly customerVenues: Map<string, string[]> = new Map(
+    DEMO_CUSTOMERS.map((customer: DemoCustomer) => [customer.id, [...customer.store_ids]])
   );
 
   private readonly products: Product[] = DEMO_PRODUCTS.map(
@@ -159,12 +168,15 @@ export class WaiterDataService {
     id: reward.id,
     name: reward.name,
     productId: reward.product_id,
-    pointsCost: reward.points_cost
+    pointsCost: reward.points_cost,
+    active: reward.active
   }));
 
   private readonly receipts = new Map<string, OrderReceipt>();
   readonly salesOrders = signal<CustomerOrder[]>([]);
   readonly salesOrderLines = signal<OrderLine[]>([]);
+  readonly pointsMovements = signal<PointsMovement[]>([]);
+  readonly customerDirectory = signal<Customer[]>(this.customers);
   private readonly dashboardOrdersSubject: BehaviorSubject<ManagerOrder[]> =
     new BehaviorSubject<ManagerOrder[]>([]);
   readonly dashboardOrders$: Observable<ManagerOrder[]> = this.dashboardOrdersSubject.asObservable();
@@ -176,6 +188,8 @@ export class WaiterDataService {
   private readonly liveOrdersStorageKey: string = 'smartcafe.liveOrders';
 
   constructor(private readonly promotionService: PromotionService = new PromotionService()) {
+    this.seedLoyaltyCustomers();
+    this.customerDirectory.set(this.customers.map((customer: Customer) => this.copyCustomer(customer)!));
     for (const store of this.stores) {
       this.pastryStockQuantities[store.id] = { ...this.defaultPastryStockQuantities };
       this.pastryOpeningQuantities[store.id] = { ...this.defaultPastryStockQuantities };
@@ -452,7 +466,8 @@ export class WaiterDataService {
     const phone: string = this.normalizePhone(request.phone);
     const keyTagCode: string | null = request.keyTagCode?.trim().toUpperCase() || null;
 
-    if (!fullName || phone.length < 6) {
+    if (!fullName || phone.length < 6
+      || !this.stores.some((store: Store) => store.id === request.registeredVenueId)) {
       return throwError(() => new Error('Revisa los campos obligatorios.'));
     }
     if (this.customers.some((customer: Customer) => this.normalizePhone(customer.phone) === phone)) {
@@ -471,9 +486,13 @@ export class WaiterDataService {
       nfcTag: keyTagCode,
       keyTagCode,
       points: 0,
-      favoriteProductNames: []
+      favoriteProductNames: [],
+      createdAt: new Date().toISOString(),
+      registeredVenueId: request.registeredVenueId
     };
     this.customers.push(customer);
+    this.customerVenues.set(customer.id, [customer.registeredVenueId]);
+    this.customerDirectory.set(this.customers.map((entry: Customer) => this.copyCustomer(entry)!));
     return of({ ...customer, favoriteProductNames: [...customer.favoriteProductNames] });
   }
 
@@ -493,7 +512,23 @@ export class WaiterDataService {
   }
 
   getRewards(): Observable<Reward[]> {
-    return of(this.rewards.map((reward: Reward) => ({ ...reward })));
+    return of(this.rewards
+      .filter((reward: Reward) => reward.active)
+      .map((reward: Reward) => ({ ...reward })));
+  }
+
+  getRewardsSnapshot(): Reward[] {
+    return this.rewards.map((reward: Reward) => ({ ...reward }));
+  }
+
+  setRewardActive(rewardId: string, active: boolean): void {
+    const reward: Reward | undefined = this.rewards.find(
+      (candidate: Reward) => candidate.id === rewardId
+    );
+    if (!reward) {
+      throw new Error(`No se encuentra la recompensa ${rewardId}.`);
+    }
+    reward.active = active;
   }
 
   quoteOrder(
@@ -521,7 +556,7 @@ export class WaiterDataService {
     const reward: Reward | undefined = rewardId
       ? this.rewards.find((candidate: Reward) => candidate.id === rewardId)
       : undefined;
-    if (rewardId && !reward) {
+    if (rewardId && (!reward || !reward.active)) {
       throw new Error('La recompensa seleccionada no está disponible.');
     }
     if (reward && (
@@ -714,6 +749,7 @@ export class WaiterDataService {
     }
     if (customer) {
       customer.points = quote.customerPointsAfterOrder ?? customer.points;
+      this.customerDirectory.set(this.customers.map((entry: Customer) => this.copyCustomer(entry)!));
     }
 
     const receipt: OrderReceipt = {
@@ -875,12 +911,26 @@ export class WaiterDataService {
     const orders: ManagerOrder[] = [];
     const salesOrders: CustomerOrder[] = [];
     const salesOrderLines: OrderLine[] = [];
+    const pointsMovements: PointsMovement[] = [];
+    const historicalOrderCount: number = 62 * this.stores.reduce(
+      (total: number, store: Store) =>
+        total + (store.id === 'store-main' ? 70 : 65),
+      0
+    );
+    const historicalPromotionSchedule: (string | null)[] =
+      this.createHistoricalPromotionSchedule(historicalOrderCount);
+    let historicalOrderOrdinal: number = 0;
+    const customerBalances: Map<string, number> = new Map(
+      this.customers.map((customer: Customer) => [customer.id, customer.points])
+    );
 
-    for (let dayOffset: number = 0; dayOffset < 30; dayOffset += 1) {
+    for (let dayOffset: number = 61; dayOffset >= 0; dayOffset -= 1) {
       for (let venueIndex: number = 0; venueIndex < this.stores.length; venueIndex += 1) {
         const store: Store = this.stores[venueIndex];
-        const orderCount: number = venueIndex === 0 ? 9 : 7;
+        const orderCount: number = venueIndex === 0 ? 70 : 65;
         for (let orderIndex: number = 0; orderIndex < orderCount; orderIndex += 1) {
+          const promotionId: string | null = historicalPromotionSchedule[historicalOrderOrdinal] ?? null;
+          historicalOrderOrdinal += 1;
           const seed: number = dayOffset * 17 + orderIndex * 23 + venueIndex * 31;
           const hour: number = hourlyPattern[(orderIndex * 3 + dayOffset * 2 + venueIndex * 4)
             % hourlyPattern.length];
@@ -899,18 +949,59 @@ export class WaiterDataService {
             throw new Error(`No se encuentra el camarero ${waiterId} del historial.`);
           }
 
-          const products: Product[] = this.historicalProducts(seed);
+          const isRewardOrder: boolean = orderIndex === 2
+            || (orderIndex === 5 && (dayOffset + venueIndex) % 4 === 0);
+          const reward: Reward | undefined = isRewardOrder
+            ? this.rewards[(dayOffset + venueIndex + orderIndex) % this.rewards.length]
+            : undefined;
+          const rewardId: string | null = reward?.id ?? null;
+          const products: Product[] = this.historicalProducts(seed, promotionId, rewardId);
+          const lineQuantities: number[] = products.map(() => 2);
           const subtotal: number = products.reduce(
-            (total: number, product: Product) => total + product.unitPriceCents,
+            (total: number, product: Product, index: number) =>
+              total + product.unitPriceCents * lineQuantities[index],
             0
           );
-          const discount: number = seed % 5 === 0 ? Math.round(subtotal * 0.1) : 0;
-          const total: number = subtotal - discount;
-          const customer: Customer | null = seed % 4 === 0 || this.customers.length === 0
-            ? null
-            : this.customers[seed % this.customers.length];
+          const promotionDiscount: number = this.historicalPromotionDiscount(
+            promotionId,
+            products,
+            lineQuantities,
+            subtotal
+          );
+          const rewardDiscount: number = reward
+            ? this.products.find((product: Product) => product.id === reward.productId)?.unitPriceCents ?? 0
+            : 0;
+          const identified: boolean = isRewardOrder || (venueIndex === 0
+            ? (orderIndex + dayOffset) % 2 === 0
+            : (orderIndex * 3 + dayOffset) % 20 < 7);
+          const customerPool: Customer[] = this.customers.filter((candidate: Customer) =>
+            this.customerVenues.get(candidate.id)?.includes(store.id)
+          );
+          const redemptionOrdinal: number = Math.floor(dayOffset * 2 + venueIndex + orderIndex / 3);
+          const desiredOriginVenueId: string = isRewardOrder && redemptionOrdinal % 5 === 0
+            ? this.stores.find((candidate: Store) => candidate.id !== store.id)?.id ?? store.id
+            : store.id;
+          const eligibleRewardCustomers: Customer[] = this.customers.filter(
+            (candidate: Customer) =>
+              (customerBalances.get(candidate.id) ?? 0) >= (reward?.pointsCost ?? 0)
+              && candidate.registeredVenueId === desiredOriginVenueId
+          );
+          const customer: Customer | null = isRewardOrder
+            ? eligibleRewardCustomers[(dayOffset + venueIndex + orderIndex) % Math.max(1, eligibleRewardCustomers.length)]
+              ?? null
+            : !identified || customerPool.length === 0
+              ? null
+              : customerPool[(seed + orderIndex * dayOffset) % customerPool.length];
           const orderId: string = `demo-${store.id}-${dayOffset}-${orderIndex}`;
-          const promotionId: string | null = discount > 0 ? 'demo-promotion-10' : null;
+          const canRedeem: boolean = Boolean(
+            reward && customer && (customerBalances.get(customer.id) ?? 0) >= reward.pointsCost
+          );
+          const effectiveRewardId: string | null = canRedeem ? rewardId : null;
+          const discount: number = Math.min(
+            subtotal,
+            promotionDiscount + (canRedeem ? rewardDiscount : 0)
+          );
+          const total: number = subtotal - discount;
           const order: CustomerOrder = {
             id: orderId,
             venueId: store.id,
@@ -918,8 +1009,9 @@ export class WaiterDataService {
             ...(customer ? { customerId: customer.id } : {}),
             location: ['Mesa 1', 'Barra B2', 'Para llevar'][seed % 3],
             ...(promotionId ? { promotionId } : {}),
+            ...(effectiveRewardId ? { rewardId: effectiveRewardId } : {}),
             subtotal,
-            discount,
+            discount: promotionDiscount + (canRedeem ? rewardDiscount : 0),
             total,
             pointsEarned: customer ? Math.floor(total / 100) : 0,
             status: 'SENT_TO_TPV',
@@ -927,15 +1019,44 @@ export class WaiterDataService {
           };
           salesOrders.push(order);
           products.forEach((product: Product, lineIndex: number) => {
+            const quantity: number = lineQuantities[lineIndex];
             salesOrderLines.push({
               id: `${orderId}-line-${lineIndex + 1}`,
               orderId,
               productId: product.id,
-              quantity: 1,
+              quantity,
               unitPrice: product.unitPriceCents,
-              lineTotal: product.unitPriceCents
+              lineTotal: product.unitPriceCents * quantity
             });
           });
+          if (customer && order.pointsEarned > 0) {
+            pointsMovements.push({
+              id: `earn-${orderId}`,
+              customerId: customer.id,
+              orderId,
+              movementType: 'EARN',
+              points: order.pointsEarned,
+              createdAt: order.createdAt
+            });
+          }
+          if (customer && canRedeem && reward) {
+              pointsMovements.push({
+              id: `redeem-${orderId}`,
+              customerId: customer.id,
+              orderId,
+              movementType: 'REDEEM',
+              points: reward.pointsCost,
+              createdAt: order.createdAt,
+              sourceVenueId: customer.registeredVenueId
+            });
+          }
+          if (customer) {
+            const currentBalance: number = customerBalances.get(customer.id) ?? 0;
+            customerBalances.set(
+              customer.id,
+              currentBalance - (canRedeem && reward ? reward.pointsCost : 0) + order.pointsEarned
+            );
+          }
           orders.push({
             id: order.id,
             createdAt: order.createdAt,
@@ -948,7 +1069,10 @@ export class WaiterDataService {
             totalCents: total,
             status: 'SENT',
             promotionId,
-            lines: products.map((product: Product) => ({ productId: product.id, quantity: 1 }))
+            lines: products.map((product: Product, index: number) => ({
+              productId: product.id,
+              quantity: lineQuantities[index]
+            }))
           });
         }
       }
@@ -956,6 +1080,8 @@ export class WaiterDataService {
 
     this.salesOrders.set(salesOrders);
     this.salesOrderLines.set(salesOrderLines);
+    this.pointsMovements.set(pointsMovements);
+    this.customerDirectory.set(this.customers.map((customer: Customer) => this.copyCustomer(customer)!));
     return orders.sort(
       (first: ManagerOrder, second: ManagerOrder) =>
         new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime()
@@ -971,7 +1097,11 @@ export class WaiterDataService {
     return hour < 12 ? 'waiter-ivan' : 'waiter-sara';
   }
 
-  private historicalProducts(seed: number): Product[] {
+  private historicalProducts(
+    seed: number,
+    promotionId: string | null,
+    rewardId: string | null
+  ): Product[] {
     const activeProducts: Product[] = this.products.filter((product: Product) => product.active);
     const coffeeProducts: Product[] = activeProducts.filter(
       (product: Product) => product.category === 'coffee'
@@ -990,7 +1120,151 @@ export class WaiterDataService {
         selected.push(additional);
       }
     }
+    const requiredProductIds: string[] = [];
+    if (promotionId === 'promo-pastry-two-for-one') {
+      requiredProductIds.push('pastry-croissant');
+    } else if (promotionId === 'promo-napolitana-20') {
+      requiredProductIds.push('pastry-chocolate-napolitana');
+    }
+    if (rewardId) {
+      const reward: Reward | undefined = this.rewards.find(
+        (candidate: Reward) => candidate.id === rewardId
+      );
+      if (!reward) {
+        throw new Error(`No se encuentra la recompensa ${rewardId} del historial.`);
+      }
+      requiredProductIds.push(reward.productId);
+    }
+    for (const productId of requiredProductIds) {
+      const required: Product | undefined = activeProducts.find((product: Product) => product.id === productId);
+      if (!required) {
+        throw new Error(`No se encuentra el producto ${productId} requerido por el historial de fidelización.`);
+      }
+      if (!selected.some((product: Product) => product.id === productId)) {
+        selected.push(required);
+      }
+    }
     return selected;
+  }
+
+  private createHistoricalPromotionSchedule(totalOrders: number): (string | null)[] {
+    const schedule: (string | null)[] = new Array(totalOrders).fill(null);
+    const targets: { promotionId: string; uses: number }[] = [
+      { promotionId: 'promo-pastry-two-for-one', uses: 80 },
+      { promotionId: 'promo-napolitana-20', uses: 36 },
+      { promotionId: 'promo-order-15', uses: 50 }
+    ];
+    for (const target of targets) {
+      for (let use: number = 0; use < target.uses; use += 1) {
+        const preferredIndex: number = Math.floor((use + 0.5) * totalOrders / target.uses);
+        let index: number = preferredIndex;
+        while (schedule[index] !== null) {
+          index = (index + 1) % totalOrders;
+        }
+        schedule[index] = target.promotionId;
+      }
+    }
+    return schedule;
+  }
+
+  private historicalPromotionDiscount(
+    promotionId: string | null,
+    products: Product[],
+    quantities: number[],
+    subtotal: number
+  ): number {
+    if (promotionId === 'promo-pastry-two-for-one') {
+      const index: number = products.findIndex((product: Product) => product.id === 'pastry-croissant');
+      return index < 0 ? 0 : Math.floor(quantities[index] / 2) * products[index].unitPriceCents;
+    }
+    if (promotionId === 'promo-napolitana-20') {
+      const product: Product | undefined = products.find(
+        (candidate: Product) => candidate.id === 'pastry-chocolate-napolitana'
+      );
+      return product ? Math.round(product.unitPriceCents * 0.2) : 0;
+    }
+    return promotionId === 'promo-order-15' ? Math.round(subtotal * 0.15) : 0;
+  }
+
+  private seedLoyaltyCustomers(): void {
+    const names: string[] = [
+      'Alba', 'Nicolás', 'Noa', 'Leo', 'Paula', 'Daniel', 'Valeria', 'Diego',
+      'Inés', 'Mario', 'Aitana', 'Gabriel', 'Celia', 'Bruno', 'Irene', 'Álvaro'
+    ];
+    let sequence: number = 1;
+    for (const store of this.stores) {
+      const currentCount: number = this.customers.filter((customer: Customer) =>
+        this.customerVenues.get(customer.id)?.includes(store.id)
+      ).length;
+      for (let index: number = currentCount; index < 150; index += 1) {
+        const firstName: string = names[(sequence * 7) % names.length];
+        const lastName: string = names[(sequence * 11 + 3) % names.length];
+        const customer: Customer = {
+          id: `loyalty-customer-${store.id}-${index + 1}`,
+          name: `${firstName} ${lastName}`,
+          fullName: `${firstName} ${lastName}`,
+          phone: `699${String(100000 + sequence).slice(-6)}`,
+          email: null,
+          nfcTag: null,
+          keyTagCode: null,
+          points: 40 + (sequence % 8) * 10,
+          favoriteProductNames: [],
+          createdAt: this.customerCreatedAt((sequence * 13) % 62),
+          registeredVenueId: store.id
+        };
+        this.customers.push(customer);
+        this.customerVenues.set(customer.id, [store.id]);
+        sequence += 1;
+      }
+    }
+  }
+
+  private customerCreatedAt(dayOffset: number): string {
+    const createdAt: Date = new Date();
+    createdAt.setUTCDate(createdAt.getUTCDate() - dayOffset);
+    createdAt.setUTCHours(12, 0, 0, 0);
+    return createdAt.toISOString();
+  }
+
+  private pointsMovementsForOrder(order: CustomerOrder, venueId: string): PointsMovement[] {
+    if (!order.customerId) {
+      return [];
+    }
+    const movements: PointsMovement[] = [];
+    if (order.pointsEarned > 0) {
+      movements.push({
+        id: `earn-${order.id}`,
+        customerId: order.customerId,
+        orderId: order.id,
+        movementType: 'EARN',
+        points: order.pointsEarned,
+        createdAt: order.createdAt
+      });
+    }
+    if (order.rewardId) {
+      const reward: Reward | undefined = this.rewards.find(
+        (candidate: Reward) => candidate.id === order.rewardId
+      );
+      if (!reward) {
+        throw new Error(`No se encuentra la recompensa ${order.rewardId} del pedido ${order.id}.`);
+      }
+      const customer: Customer | undefined = this.customers.find(
+        (candidate: Customer) => candidate.id === order.customerId
+      );
+      if (!customer) {
+        throw new Error(`No se encuentra el cliente ${order.customerId} del pedido ${order.id}.`);
+      }
+      movements.push({
+        id: `redeem-${order.id}`,
+        customerId: order.customerId,
+        orderId: order.id,
+        movementType: 'REDEEM',
+        points: reward.pointsCost,
+        createdAt: order.createdAt,
+        sourceVenueId: customer.registeredVenueId
+      });
+    }
+    return movements;
   }
 
   private favoriteProductNames(customer: DemoCustomer): string[] {
@@ -1038,6 +1312,8 @@ export class WaiterDataService {
         lineTotal: line.subtotalCents
       }));
     this.salesOrderLines.update((lines: OrderLine[]) => [...lines, ...newLines]);
+    const newMovements: PointsMovement[] = this.pointsMovementsForOrder(order, store.id);
+    this.pointsMovements.update((movements: PointsMovement[]) => [...movements, ...newMovements]);
     this.persistLiveOrders(order);
     this.dashboardOrders.push({
       id: order.id,
@@ -1083,16 +1359,41 @@ export class WaiterDataService {
       return;
     }
 
-    const restored: PersistedLiveOrder[] = parsed.filter(
-      (record: unknown): record is PersistedLiveOrder => this.isPersistedLiveOrder(record)
-    );
+    const restored: PersistedLiveOrder[] = parsed
+      .filter((record: unknown): record is PersistedLiveOrder => this.isPersistedLiveOrder(record))
+      .map((record: PersistedLiveOrder) => ({
+        ...record,
+        ...(record.customer
+          ? {
+            customer: {
+              ...record.customer,
+              registeredVenueId: this.stores.some(
+                (store: Store) => store.id === record.customer?.registeredVenueId
+              )
+                ? record.customer.registeredVenueId
+                : record.order.venueId
+            }
+          }
+          : {})
+      }));
     if (restored.length !== parsed.length) {
       console.warn('Se omitieron pedidos locales con datos incompletos o no válidos.');
     }
     const loadedOrders: CustomerOrder[] = restored.map((record) => record.order);
     const loadedLines: OrderLine[] = restored.flatMap((record) => record.lines);
+    const loadedMovements: PointsMovement[] = restored.flatMap((record: PersistedLiveOrder) =>
+      record.pointsMovements ?? this.pointsMovementsForOrder(record.order, record.order.venueId)
+    );
+    for (const record of restored) {
+      if (record.customer && !this.customers.some((customer: Customer) => customer.id === record.customer?.id)) {
+        this.customers.push(record.customer);
+        this.customerVenues.set(record.customer.id, [record.customer.registeredVenueId]);
+      }
+    }
     this.salesOrders.update((orders: CustomerOrder[]) => [...orders, ...loadedOrders]);
     this.salesOrderLines.update((lines: OrderLine[]) => [...lines, ...loadedLines]);
+    this.pointsMovements.update((movements: PointsMovement[]) => [...movements, ...loadedMovements]);
+    this.customerDirectory.set(this.customers.map((customer: Customer) => this.copyCustomer(customer)!));
     this.dashboardOrders.push(...restored.map((record) => this.toManagerOrder(record)));
   }
 
@@ -1105,10 +1406,19 @@ export class WaiterDataService {
     const liveOrderLines: OrderLine[] = this.salesOrderLines().filter(
       (line: OrderLine) => currentOrderIds.has(line.orderId)
     );
-    const records: PersistedLiveOrder[] = currentOrders.map((candidate: CustomerOrder) => ({
-      order: candidate,
-      lines: liveOrderLines.filter((line: OrderLine) => line.orderId === candidate.id)
-    }));
+    const records: PersistedLiveOrder[] = currentOrders.map((candidate: CustomerOrder) => {
+      const customer: Customer | undefined = this.customers.find(
+        (entry: Customer) => entry.id === candidate.customerId
+      );
+      return {
+        order: candidate,
+        lines: liveOrderLines.filter((line: OrderLine) => line.orderId === candidate.id),
+        pointsMovements: this.pointsMovements().filter(
+          (movement: PointsMovement) => movement.orderId === candidate.id
+        ),
+        ...(customer ? { customer: this.copyCustomer(customer)! } : {})
+      };
+    });
     try {
       if (typeof localStorage === 'undefined') {
         return;
@@ -1123,12 +1433,19 @@ export class WaiterDataService {
     if (typeof value !== 'object' || value === null || !('order' in value) || !('lines' in value)) {
       return false;
     }
-    const record = value as { order: unknown; lines: unknown };
+    const record = value as {
+      order: unknown;
+      lines: unknown;
+      pointsMovements?: unknown;
+      customer?: unknown;
+    };
     if (!this.isCustomerOrder(record.order) || !Array.isArray(record.lines)) {
       return false;
     }
     const order: CustomerOrder = record.order;
     const lines: unknown[] = record.lines;
+    const pointsMovements: unknown = record.pointsMovements;
+    const customer: unknown = record.customer;
     return lines.every((line: unknown) => this.isOrderLine(line))
       && (lines as OrderLine[]).length > 0
       && (lines as OrderLine[]).every((line: OrderLine) =>
@@ -1136,7 +1453,48 @@ export class WaiterDataService {
         && this.products.some((product: Product) => product.id === line.productId)
       )
       && this.stores.some((store: Store) => store.id === order.venueId)
-      && this.waiters.some((waiter: Waiter) => waiter.id === order.waiterId);
+      && this.waiters.some((waiter: Waiter) => waiter.id === order.waiterId)
+      && (pointsMovements === undefined || (
+        Array.isArray(pointsMovements)
+        && pointsMovements.every((movement: unknown) => this.isPointsMovement(movement))
+      ))
+      && (customer === undefined || this.isCustomer(customer));
+  }
+
+  private isPointsMovement(value: unknown): value is PointsMovement {
+    if (typeof value !== 'object' || value === null) {
+      return false;
+    }
+    const movement = value as Partial<PointsMovement>;
+    return typeof movement.id === 'string'
+      && typeof movement.customerId === 'string'
+      && (movement.orderId === null || typeof movement.orderId === 'string')
+      && (movement.movementType === 'EARN' || movement.movementType === 'REDEEM')
+      && typeof movement.points === 'number'
+      && Number.isFinite(movement.points)
+      && typeof movement.createdAt === 'string'
+      && Number.isFinite(Date.parse(movement.createdAt))
+      && (movement.sourceVenueId === undefined || this.stores.some(
+        (store: Store) => store.id === movement.sourceVenueId
+      ));
+  }
+
+  private isCustomer(value: unknown): value is Customer {
+    if (typeof value !== 'object' || value === null) {
+      return false;
+    }
+    const customer = value as Partial<Customer>;
+    return typeof customer.id === 'string'
+      && typeof customer.name === 'string'
+      && typeof customer.fullName === 'string'
+      && typeof customer.phone === 'string'
+      && Array.isArray(customer.favoriteProductNames)
+      && typeof customer.points === 'number'
+      && Number.isFinite(customer.points)
+      && (customer.registeredVenueId === undefined
+        || this.stores.some((store: Store) => store.id === customer.registeredVenueId))
+      && typeof customer.createdAt === 'string'
+      && Number.isFinite(Date.parse(customer.createdAt));
   }
 
   private isCustomerOrder(value: unknown): value is CustomerOrder {

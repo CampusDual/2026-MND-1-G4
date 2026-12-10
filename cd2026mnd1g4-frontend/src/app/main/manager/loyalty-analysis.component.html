@@ -1,0 +1,201 @@
+<section class="loyalty-dashboard">
+  <header class="loyalty-heading">
+    <div>
+      <p class="loyalty-eyebrow">GERENCIA · ANÁLISIS</p>
+      <h2>Análisis de fidelización</h2>
+    </div>
+    <div class="loyalty-filters">
+      <div class="loyalty-period-filter" aria-label="Periodo de fidelización">
+        @for (period of periods; track period.id) {
+          <button type="button" [class.loyalty-period-active]="selectedPeriod() === period.id"
+            [attr.aria-pressed]="selectedPeriod() === period.id"
+            (click)="selectPeriod(period.id)">{{ period.label }}</button>
+        }
+      </div>
+      <label class="loyalty-venue-filter">
+        <span>Local</span>
+        <select [value]="selectedVenueId() ?? ''" (change)="selectVenue($event)" aria-label="Filtrar por local">
+          <option value="">Todos</option>
+          @for (venue of venues; track venue.id) {
+            <option [value]="venue.id">{{ venue.name }}</option>
+          }
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <section class="loyalty-kpi-grid" aria-label="Indicadores de fidelización">
+    @for (kpi of stats().kpis; track kpi.id) {
+      <article class="loyalty-kpi-card">
+        <div class="loyalty-kpi-title-row">
+          <span class="loyalty-kpi-title">{{ kpi.title }}</span>
+          @if (kpi.id === 'identified') {
+            <app-info-popover popoverId="loyalty-identification-objective"
+              ariaLabel="Información sobre el objetivo de pedidos identificados" [small]="true">
+              <p>Objetivo de referencia: que el 40 % de los pedidos estén identificados.</p>
+            </app-info-popover>
+          }
+          @if (kpi.id === 'points') {
+            <app-info-popover popoverId="loyalty-points-info"
+              ariaLabel="Información sobre los puntos emitidos y canjeados" [small]="true">
+              <p>Puntos emitidos / canjeados durante el periodo seleccionado.</p>
+            </app-info-popover>
+          }
+        </div>
+        <strong class="loyalty-kpi-value">{{ formatKpi(kpi) }}</strong>
+        <div class="loyalty-kpi-change" [class]="variationClass(kpi.changePercent)">
+          <span aria-hidden="true">{{ kpi.changePercent >= 0 ? '▲' : '▼' }}</span>
+          <span>{{ variationLabel(kpi.changePercent) }}</span>
+          <span class="loyalty-comparison-label">vs. periodo anterior</span>
+        </div>
+      </article>
+    }
+  </section>
+
+  <section class="loyalty-card loyalty-identification-card">
+    <header class="loyalty-card-heading">
+      <div>
+        <h3>Pedidos identificados vs. no identificados</h3>
+        <p>{{ stats().seriesTitle }}</p>
+      </div>
+      <div class="loyalty-ticket-average">
+        <span>Ticket identificado</span>
+        <strong>{{ formatCurrency(stats().identifiedTicketCents) }}</strong>
+        <span>Sin identificar</span>
+        <strong>{{ formatCurrency(stats().unidentifiedTicketCents) }}</strong>
+      </div>
+    </header>
+    <div class="loyalty-chart-legend">
+      <span><i class="loyalty-legend-identified"></i> Identificados</span>
+      <span><i class="loyalty-legend-unidentified"></i> No identificados</span>
+    </div>
+    <div class="loyalty-series" role="img" aria-label="Pedidos identificados y no identificados del periodo">
+      @for (point of stats().series; track point.label) {
+        <div class="loyalty-series-column" [title]="point.label + ': ' + point.identified + ' identificados, ' + point.unidentified + ' no identificados'">
+          <div class="loyalty-series-track">
+            <span class="loyalty-series-identified" [style.height.%]="point.identifiedPercent"></span>
+            <span class="loyalty-series-unidentified" [style.height.%]="point.unidentifiedPercent"></span>
+          </div>
+          <span class="loyalty-series-label">{{ point.label }}</span>
+        </div>
+      }
+    </div>
+  </section>
+
+  <div class="loyalty-bottom-grid">
+    <section class="loyalty-card loyalty-promotion-card">
+      <header class="loyalty-card-heading">
+        <div>
+          <div class="loyalty-promotion-title">
+            <h3>Rendimiento de promociones</h3>
+            <app-info-popover popoverId="loyalty-promotion-help"
+              ariaLabel="Cómo se valoran las promociones">
+              <strong>¿Cómo se valora?</strong>
+              <p>Comparamos lo que inviertes en descuentos con las ventas que genera cada promoción.</p>
+              <p>Ejemplo: inviertes 10 € y generas 30 € → cada euro invertido genera 3 €.</p>
+              <p>
+                <b class="loyalty-promotion-effect loyalty-mini-pill loyalty-promotion-effect-high">Muy rentable</b>:
+                {{ promotionThresholds.highReturnRatio }} € o más ·
+                <b class="loyalty-promotion-effect loyalty-mini-pill loyalty-promotion-effect-medium">Rentable</b>:
+                entre {{ formatNumberDecimal(promotionThresholds.lowReturnRatio) }} y {{ promotionThresholds.highReturnRatio }} € ·
+                <b class="loyalty-promotion-effect loyalty-mini-pill loyalty-promotion-effect-low">Poco rentable</b>:
+                menos de {{ formatNumberDecimal(promotionThresholds.lowReturnRatio) }} € ·
+                <b class="loyalty-promotion-effect loyalty-mini-pill loyalty-promotion-effect-low-data">Pocos datos</b>:
+                menos de {{ promotionThresholds.minimumUses }} usos
+              </p>
+              <small>Se basa en ventas, no en beneficio.</small>
+            </app-info-popover>
+          </div>
+          <p>¿Qué promociones salen más a cuenta?</p>
+        </div>
+      </header>
+      <div class="loyalty-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Promoción</th><th>Usos</th><th>Ventas generadas</th><th>Resultado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (promotion of stats().promotions; track promotion.id) {
+              <tr>
+                <td>
+                  <span class="loyalty-promotion-status-dot"
+                    [class.loyalty-promotion-status-inactive]="!promotion.active"
+                    [attr.title]="promotion.active ? 'Activa' : 'Inactiva'"
+                    [attr.aria-label]="promotion.active ? 'Promoción activa' : 'Promoción inactiva'"></span>
+                  {{ promotion.name }}
+                </td>
+                <td>{{ formatNumber(promotion.uses) }}</td>
+                <td>{{ formatCurrency(promotion.salesCents) }}</td>
+                <td>
+                  <span class="loyalty-promotion-effect"
+                    [class.loyalty-promotion-effect-low-data]="promotion.effect === 'low-data'"
+                    [class.loyalty-promotion-effect-high]="promotion.effect === 'high'"
+                    [class.loyalty-promotion-effect-medium]="promotion.effect === 'medium'"
+                    [class.loyalty-promotion-effect-low]="promotion.effect === 'low'"
+                    [attr.title]="promotionTooltip(promotion)">
+                    {{ promotion.effectLabel }}
+                  </span>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td class="loyalty-empty" colspan="4">No hay promociones configuradas.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="loyalty-card loyalty-passport-card">
+      <header class="loyalty-card-heading">
+        <div class="loyalty-promotion-title">
+          <h3>Pasaporte Cafetero</h3>
+          <app-info-popover popoverId="loyalty-passport-popover"
+            ariaLabel="Información sobre el Pasaporte Cafetero">
+            <p>Muestra qué recompensas se canjean más y en qué local se canjean los puntos.
+              Un cliente "de otro local" es el que se dio de alta en un local y canjea en otro.</p>
+          </app-info-popover>
+        </div>
+      </header>
+      <div class="loyalty-passport-ranking">
+        <h4>Lo más canjeado</h4>
+        <ol>
+          @for (reward of stats().rewards; track reward.id) {
+            <li>
+              <span>{{ reward.name }}</span>
+              <strong>{{ formatNumber(reward.redemptions) }}
+                {{ reward.redemptions === 1 ? 'canje' : 'canjes' }}</strong>
+            </li>
+          } @empty {
+            <li class="loyalty-passport-empty">Todavía no hay recompensas canjeadas.</li>
+          }
+        </ol>
+      </div>
+      <div class="loyalty-passport-venues">
+        <h4>¿Dónde se canjean los puntos?</h4>
+        <table>
+          <thead>
+            <tr>
+              <th>Local</th>
+              <th>Canjes</th>
+              <th title="De clientes del local">Del local</th>
+              <th title="De clientes de otro local">De otro local</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (venue of stats().passport.venues; track venue.id) {
+              <tr [class.loyalty-passport-selected]="selectedVenueId() === venue.id">
+                <th scope="row">{{ venue.name }}</th>
+                <td>{{ formatNumber(venue.redemptions) }}</td>
+                <td>{{ formatNumber(venue.localCustomerRedemptions) }}</td>
+                <td>{{ formatNumber(venue.otherCustomerRedemptions) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="loyalty-passport-summary">{{ stats().passport.summary }}</p>
+    </section>
+  </div>
+</section>
