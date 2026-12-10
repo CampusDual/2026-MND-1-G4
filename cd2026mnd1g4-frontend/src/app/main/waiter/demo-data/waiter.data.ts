@@ -18,34 +18,26 @@ export const DEMO_WAITERS: DemoWaiter[] = [
     "identification_rate": 0.88
   },
   {
-    "id": "waiter-raul",
-    "distributor_id": "distributor-siboney",
-    "store_id": "store-main",
-    "name": "Raúl",
-    "active": true,
-    "identification_rate": 0.9
-  },
-  {
     "id": "waiter-marta",
     "distributor_id": "distributor-siboney",
-    "store_id": "store-outage",
+    "store_id": "store-main",
     "name": "Marta",
     "active": true,
-    "identification_rate": 0.28
+    "identification_rate": 0.86
   },
   {
-    "id": "waiter-diego",
+    "id": "waiter-ivan",
     "distributor_id": "distributor-siboney",
     "store_id": "store-outage",
-    "name": "Diego",
+    "name": "Iván",
     "active": true,
     "identification_rate": 0.9
   },
   {
-    "id": "waiter-ines",
+    "id": "waiter-sara",
     "distributor_id": "distributor-siboney",
     "store_id": "store-outage",
-    "name": "Inés",
+    "name": "Sara",
     "active": true,
     "identification_rate": 0.86
   }

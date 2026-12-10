@@ -23,7 +23,9 @@ describe('WaiterDataService', () => {
       sessionService.startFor({
         id: 'waiter-lucia',
         name: 'Lucía',
-        storeId: 'store-main'
+        storeId: 'store-main',
+        venueId: 'store-main',
+        active: true
       });
       sessionService.setLocation({
         id: 'table-5',

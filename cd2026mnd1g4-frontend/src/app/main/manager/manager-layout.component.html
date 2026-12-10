@@ -160,7 +160,7 @@
   </aside>
 
   <main class="manager-main">
-    <header class="manager-topbar">
+    <header class="manager-topbar" [class.manager-topbar-sales]="isSalesPage">
       <div class="manager-topbar-title">
         <p>GESTIÓN DEL NEGOCIO</p>
         <h1>{{ screenTitle }}</h1>
@@ -169,28 +169,37 @@
         }
       </div>
       <div class="manager-topbar-actions">
-        <label class="manager-venue-picker">
-          <span>Local</span>
-          <select
-            [disabled]="isGlobalScope"
-            [value]="isGlobalScope ? 'global' : selectedVenueId ?? ''"
-            (change)="selectVenue($event)"
-            aria-label="Seleccionar local"
-          >
-            @if (isGlobalScope) {
-              <option value="global">Global</option>
-            } @else {
-              <option value="">Todos los locales (global)</option>
-              @for (store of stores; track store.id) {
-                <option [value]="store.id">{{ store.name }}</option>
+        @if (!isSalesPage) {
+          <label class="manager-venue-picker">
+            <span>Local</span>
+            <select
+              [disabled]="isGlobalScope"
+              [value]="isGlobalScope ? 'global' : selectedVenueId ?? ''"
+              (change)="selectVenue($event)"
+              aria-label="Seleccionar local"
+            >
+              @if (isGlobalScope) {
+                <option value="global">Global</option>
+              } @else {
+                <option value="">Todos los locales (global)</option>
+                @for (store of stores; track store.id) {
+                  <option [value]="store.id">{{ store.name }}</option>
+                }
               }
-            }
-          </select>
-        </label>
+            </select>
+          </label>
+        }
         <button class="manager-alert-button" type="button" aria-label="Ver alertas" (click)="goToAlerts()">
           <span aria-hidden="true">🔔</span>
           <span class="manager-alert-count">{{ alertCount > 99 ? '99+' : alertCount }}</span>
         </button>
+        <label class="manager-role-picker">
+          <span>Ver como:</span>
+          <select value="manager" (change)="selectView($event)" aria-label="Ver como">
+            <option value="waiter">Camarero</option>
+            <option value="manager">Gerente</option>
+          </select>
+        </label>
         <div class="manager-user">
           <span class="manager-user-avatar" aria-hidden="true">{{ authService.getAuthenticatedUsername().charAt(0).toUpperCase() }}</span>
           <span>{{ authService.getAuthenticatedUsername() }}</span>

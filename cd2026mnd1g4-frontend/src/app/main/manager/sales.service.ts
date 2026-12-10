@@ -1,0 +1,392 @@
+import { Injectable } from '@angular/core';
+import { CustomerOrder, OrderLine, Product, Venue } from '../waiter/models/waiter.models';
+import { WaiterDataService } from '../waiter/waiter-data.service';
+
+export type SalesPeriod = 'today' | 'week' | 'month';
+export type SalesCalculation = keyof PeriodTotals;
+export type SalesFormat = 'currency' | 'number';
+
+export interface SalesPeriodRange {
+  from: Date;
+  to: Date;
+}
+
+export interface SalesKpiDefinition {
+  id: string;
+  title: string;
+  calculation: SalesCalculation;
+  format: SalesFormat;
+}
+
+export interface SalesKpiValue extends SalesKpiDefinition {
+  value: number;
+  previousValue: number;
+  changePercent: number;
+}
+
+export interface SalesEvolutionPoint {
+  label: string;
+  value: number;
+  barPercent: number;
+}
+
+export interface SalesBreakdownItem {
+  id: string;
+  name: string;
+  revenueCents: number;
+  units?: number;
+  sharePercent: number;
+  barPercent: number;
+}
+
+export interface SalesStats {
+  salesCents: number;
+  orderCount: number;
+  averageTicketCents: number;
+  unitsSold: number;
+  kpis: SalesKpiValue[];
+  evolutionTitle: string;
+  evolution: SalesEvolutionPoint[];
+  topProducts: SalesBreakdownItem[];
+  salesByVenue: SalesBreakdownItem[];
+  salesByCategory: SalesBreakdownItem[];
+}
+
+interface PeriodTotals {
+  salesCents: number;
+  orderCount: number;
+  averageTicketCents: number;
+  unitsSold: number;
+}
+
+interface ProductTotals {
+  product: Product;
+  revenueCents: number;
+  units: number;
+}
+
+const DAY_MILLISECONDS: number = 86_400_000;
+
+/** Calcula las métricas de ventas sobre los pedidos compartidos con la tablet. */
+@Injectable({ providedIn: 'root' })
+export class SalesService {
+  readonly kpiDefinitions: SalesKpiDefinition[] = [
+    { id: 'sales', title: 'Ventas', calculation: 'salesCents', format: 'currency' },
+    { id: 'orders', title: 'Pedidos', calculation: 'orderCount', format: 'number' },
+    { id: 'average-ticket', title: 'Ticket medio', calculation: 'averageTicketCents', format: 'currency' },
+    { id: 'units', title: 'Unidades vendidas', calculation: 'unitsSold', format: 'number' }
+  ];
+
+  private readonly categoryNames: Record<Product['category'], string> = {
+    coffee: 'Cafés',
+    drink: 'Bebidas',
+    pastry: 'Bollería',
+    food: 'Salado',
+    dessert: 'Dulces'
+  };
+
+  constructor(private readonly dataService: WaiterDataService) {}
+
+  /** Devuelve los límites naturales del periodo seleccionado. */
+  getPeriodRange(period: SalesPeriod, now: Date = new Date()): SalesPeriodRange {
+    const from: Date = new Date(now);
+    from.setHours(0, 0, 0, 0);
+    if (period === 'week') {
+      const mondayOffset: number = (from.getDay() + 6) % 7;
+      from.setDate(from.getDate() - mondayOffset);
+      return { from, to: this.addDays(from, 7) };
+    }
+    if (period === 'month') {
+      from.setDate(1);
+      return {
+        from,
+        to: new Date(from.getFullYear(), from.getMonth() + 1, 1)
+      };
+    }
+    return { from, to: this.addDays(from, 1) };
+  }
+
+  /** Agrega ventas y comparativas para un periodo y local concretos. */
+  getSalesStats(from: Date, to: Date, venueId: string | null): SalesStats {
+    if (from >= to) {
+      throw new Error('El periodo de ventas debe tener una fecha de inicio anterior a la fecha final.');
+    }
+    const venues: Venue[] = this.dataService.getVenues();
+    if (venueId !== null && !venues.some((venue: Venue) => venue.id === venueId)) {
+      throw new Error('El local seleccionado no existe.');
+    }
+
+    const now: Date = new Date();
+    const currentEnd: Date = to < now ? to : now;
+    const orders: CustomerOrder[] = this.dataService.getSalesOrders();
+    const lines: OrderLine[] = this.dataService.getSalesOrderLines();
+    const products: Product[] = this.dataService.getProductsSnapshot();
+    const currentOrders: CustomerOrder[] = this.ordersInRange(
+      orders,
+      from,
+      currentEnd,
+      venueId
+    );
+    const previousRange: SalesPeriodRange = this.previousRange(from, to);
+    const previousOrders: CustomerOrder[] = this.ordersInRange(
+      orders,
+      previousRange.from,
+      previousRange.to,
+      venueId
+    );
+    const currentTotals: PeriodTotals = this.totals(currentOrders, lines);
+    const previousTotals: PeriodTotals = this.totals(previousOrders, lines);
+
+    return {
+      salesCents: currentTotals.salesCents,
+      orderCount: currentTotals.orderCount,
+      averageTicketCents: currentTotals.averageTicketCents,
+      unitsSold: currentTotals.unitsSold,
+      kpis: this.kpiDefinitions.map((definition: SalesKpiDefinition) => {
+        const value: number = currentTotals[definition.calculation];
+        const previousValue: number = previousTotals[definition.calculation];
+        return {
+          ...definition,
+          value,
+          previousValue,
+          changePercent: this.variation(value, previousValue)
+        };
+      }),
+      evolutionTitle: this.evolutionTitle(from, to),
+      evolution: this.evolution(from, to, currentOrders),
+      topProducts: this.topProducts(currentOrders, lines, products, currentTotals.salesCents),
+      salesByVenue: this.salesByVenue(currentOrders, venues, currentTotals.salesCents),
+      salesByCategory: this.salesByCategory(currentOrders, lines, products, currentTotals.salesCents)
+    };
+  }
+
+  private ordersInRange(
+    orders: CustomerOrder[],
+    from: Date,
+    to: Date,
+    venueId: string | null
+  ): CustomerOrder[] {
+    return orders.filter((order: CustomerOrder) => {
+      const createdAt: Date = new Date(order.createdAt);
+      return order.status === 'SENT_TO_TPV'
+        && createdAt >= from
+        && createdAt < to
+        && (venueId === null || order.venueId === venueId);
+    });
+  }
+
+  private totals(orders: CustomerOrder[], lines: OrderLine[]): PeriodTotals {
+    const orderIds: Set<string> = new Set(orders.map((order: CustomerOrder) => order.id));
+    const unitsSold: number = lines
+      .filter((line: OrderLine) => orderIds.has(line.orderId))
+      .reduce((total: number, line: OrderLine) => total + line.quantity, 0);
+    const salesCents: number = orders.reduce(
+      (total: number, order: CustomerOrder) => total + order.total,
+      0
+    );
+    return {
+      salesCents,
+      orderCount: orders.length,
+      averageTicketCents: orders.length === 0 ? 0 : Math.round(salesCents / orders.length),
+      unitsSold
+    };
+  }
+
+  private previousRange(from: Date, to: Date): SalesPeriodRange {
+    const previousTo: Date = new Date(from);
+    const periodDays: number = Math.round((to.getTime() - from.getTime()) / DAY_MILLISECONDS);
+    const previousFrom: Date = new Date(from);
+    if (periodDays > 8) {
+      previousFrom.setMonth(previousFrom.getMonth() - 1);
+    } else {
+      previousFrom.setDate(previousFrom.getDate() - periodDays);
+    }
+    return { from: previousFrom, to: previousTo };
+  }
+
+  private evolution(from: Date, to: Date, orders: CustomerOrder[]): SalesEvolutionPoint[] {
+    if (this.isOneDay(from, to)) {
+      const hourlySales: Map<number, number> = new Map<number, number>();
+      for (let hour: number = 7; hour <= 21; hour += 1) {
+        hourlySales.set(hour, 0);
+      }
+      orders.forEach((order: CustomerOrder) => {
+        const hour: number = new Date(order.createdAt).getHours();
+        hourlySales.set(hour, (hourlySales.get(hour) ?? 0) + order.total);
+      });
+      return this.withBarPercent([...hourlySales.entries()].map(([hour, value]) => ({
+        label: `${String(hour).padStart(2, '0')}:00`,
+        value
+      })));
+    }
+
+    const dailySales: Map<string, number> = new Map<string, number>();
+    for (let day: Date = new Date(from); day < to; day = this.addDays(day, 1)) {
+      dailySales.set(this.dateKey(day), 0);
+    }
+    orders.forEach((order: CustomerOrder) => {
+      const dayKey: string = this.dateKey(new Date(order.createdAt));
+      dailySales.set(dayKey, (dailySales.get(dayKey) ?? 0) + order.total);
+    });
+    return this.withBarPercent([...dailySales.entries()].map(([dayKey, value]) => {
+      const [year, month, day]: number[] = dayKey.split('-').map(Number);
+      return {
+        label: `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}`,
+        value
+      };
+    }));
+  }
+
+  private topProducts(
+    orders: CustomerOrder[],
+    lines: OrderLine[],
+    products: Product[],
+    totalSalesCents: number
+  ): SalesBreakdownItem[] {
+    const totals: Map<string, ProductTotals> = new Map<string, ProductTotals>();
+    this.forEachNetLine(orders, lines, (line: OrderLine, revenueCents: number) => {
+      const product: Product | undefined = products.find(
+        (candidate: Product) => candidate.id === line.productId
+      );
+      if (!product) {
+        throw new Error(`No se encuentra el producto ${line.productId} de un pedido.`);
+      }
+      const current: ProductTotals = totals.get(product.id)
+        ?? { product, revenueCents: 0, units: 0 };
+      current.revenueCents += revenueCents;
+      current.units += line.quantity;
+      totals.set(product.id, current);
+    });
+    const top: ProductTotals[] = [...totals.values()]
+      .sort((first: ProductTotals, second: ProductTotals) =>
+        second.units - first.units || second.revenueCents - first.revenueCents
+      )
+      .slice(0, 5);
+    return this.withBreakdownPercent(top.map((item: ProductTotals) => ({
+      id: item.product.id,
+      name: item.product.name,
+      revenueCents: item.revenueCents,
+      units: item.units,
+      sharePercent: 0,
+      barPercent: 0
+    })), totalSalesCents, (item) => item.units ?? 0);
+  }
+
+  private salesByVenue(
+    orders: CustomerOrder[],
+    venues: Venue[],
+    totalSalesCents: number
+  ): SalesBreakdownItem[] {
+    const totals: Map<string, number> = new Map<string, number>();
+    orders.forEach((order: CustomerOrder) => {
+      totals.set(order.venueId, (totals.get(order.venueId) ?? 0) + order.total);
+    });
+    const items: SalesBreakdownItem[] = venues.map((venue: Venue) => ({
+      id: venue.id,
+      name: venue.name,
+      revenueCents: totals.get(venue.id) ?? 0,
+      sharePercent: 0,
+      barPercent: 0
+    }));
+    return this.withBreakdownPercent(items, totalSalesCents);
+  }
+
+  private salesByCategory(
+    orders: CustomerOrder[],
+    lines: OrderLine[],
+    products: Product[],
+    totalSalesCents: number
+  ): SalesBreakdownItem[] {
+    const totals: Map<Product['category'], number> = new Map<Product['category'], number>();
+    this.forEachNetLine(orders, lines, (line: OrderLine, revenueCents: number) => {
+      const product: Product | undefined = products.find(
+        (candidate: Product) => candidate.id === line.productId
+      );
+      if (!product) {
+        throw new Error(`No se encuentra el producto ${line.productId} de un pedido.`);
+      }
+      totals.set(product.category, (totals.get(product.category) ?? 0) + revenueCents);
+    });
+    const items: SalesBreakdownItem[] = (Object.keys(this.categoryNames) as Product['category'][])
+      .map((category: Product['category']) => ({
+        id: category,
+        name: this.categoryNames[category],
+        revenueCents: totals.get(category) ?? 0,
+        sharePercent: 0,
+        barPercent: 0
+      }));
+    return this.withBreakdownPercent(items, totalSalesCents);
+  }
+
+  private forEachNetLine(
+    orders: CustomerOrder[],
+    lines: OrderLine[],
+    callback: (line: OrderLine, revenueCents: number) => void
+  ): void {
+    orders.forEach((order: CustomerOrder) => {
+      const orderLines: OrderLine[] = lines.filter((line: OrderLine) => line.orderId === order.id);
+      let discountAssigned: number = 0;
+      orderLines.forEach((line: OrderLine, index: number) => {
+        const lineDiscount: number = index === orderLines.length - 1
+          ? order.discount - discountAssigned
+          : order.subtotal === 0
+            ? 0
+            : Math.floor(order.discount * line.lineTotal / order.subtotal);
+        discountAssigned += lineDiscount;
+        callback(line, Math.max(0, line.lineTotal - lineDiscount));
+      });
+    });
+  }
+
+  private withBreakdownPercent(
+    items: SalesBreakdownItem[],
+    totalSalesCents: number,
+    barValue: (item: SalesBreakdownItem) => number = (item) => item.revenueCents
+  ): SalesBreakdownItem[] {
+    const maxValue: number = Math.max(0, ...items.map(barValue));
+    return items.map((item: SalesBreakdownItem) => ({
+      ...item,
+      sharePercent: totalSalesCents === 0 ? 0 : item.revenueCents / totalSalesCents * 100,
+      barPercent: maxValue === 0 ? 0 : barValue(item) / maxValue * 100
+    }));
+  }
+
+  private withBarPercent(
+    items: Omit<SalesEvolutionPoint, 'barPercent'>[]
+  ): SalesEvolutionPoint[] {
+    const maxValue: number = Math.max(0, ...items.map((item) => item.value));
+    return items.map((item: Omit<SalesEvolutionPoint, 'barPercent'>) => ({
+      ...item,
+      barPercent: maxValue === 0 ? 0 : item.value / maxValue * 100
+    }));
+  }
+
+  private variation(value: number, previousValue: number): number {
+    if (previousValue === 0) {
+      return value === 0 ? 0 : 100;
+    }
+    return (value - previousValue) / previousValue * 100;
+  }
+
+  private evolutionTitle(from: Date, to: Date): string {
+    return this.isOneDay(from, to) ? 'Ventas por hora' : 'Ventas por día';
+  }
+
+  private isOneDay(from: Date, to: Date): boolean {
+    const fromUtcDay: number = Date.UTC(from.getFullYear(), from.getMonth(), from.getDate());
+    const toUtcDay: number = Date.UTC(to.getFullYear(), to.getMonth(), to.getDate());
+    return (toUtcDay - fromUtcDay) / DAY_MILLISECONDS === 1;
+  }
+
+  private dateKey(date: Date): string {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+      date.getDate()
+    ).padStart(2, '0')}`;
+  }
+
+  private addDays(date: Date, days: number): Date {
+    const result: Date = new Date(date);
+    result.setDate(result.getDate() + days);
+    return result;
+  }
+}

@@ -5,6 +5,7 @@ import { LoginComponent } from './auth/login.component';
 import { ItWorksComponent } from './main/it-works.component';
 import { ManagerLayoutComponent } from './main/manager/manager-layout.component';
 import { ManagerPageComponent } from './main/manager/manager-page.component';
+import { SalesPanelComponent } from './main/manager/sales-panel.component';
 import { CustomerIdentifyComponent } from './main/waiter/customer-identify.component';
 import { CustomerRegisterComponent } from './main/waiter/customer-register.component';
 import { WaiterLocationComponent } from './main/waiter/waiter-location.component';
@@ -25,12 +26,13 @@ export const routes: Routes = [
 				component: ManagerLayoutComponent,
 				children: [
 					{ path: '', pathMatch: 'full', redirectTo: 'inicio' },
+					{ path: 'sales', component: SalesPanelComponent, data: { title: 'Panel de ventas', scope: 'venue' } },
 					{ path: 'inicio', component: ManagerPageComponent, data: { title: 'Inicio', scope: 'venue', home: true } },
 					{
 						path: 'analisis',
 						children: [
 							{ path: 'resumen', component: ManagerPageComponent, data: { title: 'Resumen', scope: 'venue' } },
-							{ path: 'ventas', component: ManagerPageComponent, data: { title: 'Ventas', scope: 'venue' } },
+							{ path: 'ventas', pathMatch: 'full', redirectTo: '/main/manager/sales' },
 							{ path: 'fidelizacion', component: ManagerPageComponent, data: { title: 'Fidelización', scope: 'venue' } },
 							{ path: 'compras-merma', component: ManagerPageComponent, data: { title: 'Compras y merma', scope: 'venue' } },
 							{ path: 'equipo', component: ManagerPageComponent, data: { title: 'Equipo', scope: 'venue' } },

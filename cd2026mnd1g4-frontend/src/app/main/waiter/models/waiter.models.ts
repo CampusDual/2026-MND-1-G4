@@ -3,6 +3,8 @@ export interface Waiter {
   id: string;
   name: string;
   storeId: string;
+  venueId: string;
+  active: boolean;
 }
 
 export interface DistributorBrand {
@@ -45,13 +47,23 @@ export interface Store {
   id: string;
   name: string;
   active: boolean;
+  distributorId: string;
+}
+
+export interface Venue {
+  id: string;
+  distributorId: string;
+  name: string;
+  active: boolean;
 }
 
 export interface Customer {
   id: string;
+  name: string;
   fullName: string;
   phone: string;
   email: string | null;
+  nfcTag: string | null;
   keyTagCode: string | null;
   points: number;
   favoriteProductNames: string[];
@@ -70,9 +82,38 @@ export interface Product {
   id: string;
   name: string;
   category: ProductCategory;
+  price: number;
+  active: boolean;
   unitPriceCents: number;
   costCents: number;
   perishable: boolean;
+}
+
+export type CustomerOrderStatus = 'SENT_TO_TPV';
+
+export interface CustomerOrder {
+  id: string;
+  venueId: string;
+  waiterId: string;
+  customerId?: string;
+  location: string;
+  promotionId?: string;
+  rewardId?: string;
+  subtotal: number;
+  discount: number;
+  total: number;
+  pointsEarned: number;
+  status: CustomerOrderStatus;
+  createdAt: string;
+}
+
+export interface OrderLine {
+  id: string;
+  orderId: string;
+  productId: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
 }
 
 export interface BakeryStockItem {

@@ -47,6 +47,7 @@ export class ManagerLayoutComponent implements OnInit {
   screenTitle: string = 'Inicio';
   screenQuestion: string = '';
   isGlobalScope: boolean = false;
+  isSalesPage: boolean = false;
   isSidebarCollapsed: boolean = false;
   openGroupId: string | null = null;
   floatingGroupId: string | null = null;
@@ -72,7 +73,7 @@ export class ManagerLayoutComponent implements OnInit {
         {
           label: 'Ventas',
           icon: 'trend',
-          route: '/main/manager/analisis/ventas',
+          route: '/main/manager/sales',
           question: '¿Qué vendo, cuándo y dónde consumen mis clientes?'
         },
         {
@@ -262,6 +263,21 @@ export class ManagerLayoutComponent implements OnInit {
     this.router.navigate(['/main/waiter']);
   }
 
+  selectView(event: Event): void {
+    if (!(event.target instanceof HTMLSelectElement)) {
+      throw new Error('No se pudo leer la vista seleccionada.');
+    }
+    if (event.target.value === 'waiter') {
+      this.goToWaiter();
+      return;
+    }
+    if (event.target.value === 'manager') {
+      this.router.navigate(['/main/manager/sales']);
+      return;
+    }
+    throw new Error('La vista seleccionada no es válida.');
+  }
+
   goToAlerts(): void {
     this.router.navigate(['/main/manager/inicio']);
   }
@@ -284,6 +300,7 @@ export class ManagerLayoutComponent implements OnInit {
       : routeTitle;
     this.screenQuestion = this.activeMenuItem()?.question ?? '';
     this.isGlobalScope = activeRoute.snapshot.data['scope'] === 'global';
+    this.isSalesPage = this.currentPath() === '/main/manager/sales';
     this.openGroupId = this.activeGroupId();
     this.floatingGroupId = null;
     this.updateAlertCount(this.isGlobalScope ? null : this.selectedVenueId);

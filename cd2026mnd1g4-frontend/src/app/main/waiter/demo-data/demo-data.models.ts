@@ -66,27 +66,6 @@ export interface DemoReward {
   active: boolean;
 }
 
-export interface DemoCustomerOrder {
-  id: string;
-  day_offset: number;
-  time: string;
-  store_id: string;
-  waiter_id: string;
-  customer_id: string | null;
-  channel: 'table' | 'bar' | 'takeaway';
-  total_cents: number;
-  status: 'SENT';
-  promotion_id: string | null;
-}
-
-export interface DemoOrderLine {
-  order_id: string;
-  product_id: string;
-  quantity: number;
-  unit_price_cents: number;
-  line_total_cents: number;
-}
-
 export interface DemoPointsMovement {
   id: string;
   customer_id: string;

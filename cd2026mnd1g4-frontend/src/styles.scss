@@ -5,3 +5,27 @@
 @use './app/shared/styles/waiter-location';
 @use './app/shared/styles/waiter-location-accounts';
 @use './app/main/manager/manager-page.component';
+@use './app/main/manager/sales-panel.component';
+
+.manager-topbar-sales .manager-topbar-title {
+  display: none;
+}
+
+.manager-role-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--siboney-topbar-muted);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.manager-role-picker select {
+  min-height: 38px;
+  padding: 0 1.5rem 0 0.55rem;
+  border: 1px solid var(--siboney-topbar-control-border);
+  border-radius: 0.6rem;
+  background: var(--siboney-topbar-control);
+  color: var(--siboney-topbar-text);
+  font: inherit;
+}
