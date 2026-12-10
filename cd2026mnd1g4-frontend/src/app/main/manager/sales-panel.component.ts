@@ -1,7 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, OnInit, Signal, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { SelectedVenueService } from './selected-venue.service';
 import {
   SalesKpiValue,
@@ -16,7 +15,7 @@ import { WaiterDataService } from '../waiter/waiter-data.service';
 @Component({
   selector: 'app-sales-panel',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule],
   templateUrl: './sales-panel.component.html',
 })
 export class SalesPanelComponent implements OnInit {

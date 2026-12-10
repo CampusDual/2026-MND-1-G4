@@ -193,13 +193,6 @@
           <span aria-hidden="true">🔔</span>
           <span class="manager-alert-count">{{ alertCount > 99 ? '99+' : alertCount }}</span>
         </button>
-        <label class="manager-role-picker">
-          <span>Ver como:</span>
-          <select value="manager" (change)="selectView($event)" aria-label="Ver como">
-            <option value="waiter">Camarero</option>
-            <option value="manager">Gerente</option>
-          </select>
-        </label>
         <div class="manager-user">
           <span class="manager-user-avatar" aria-hidden="true">{{ authService.getAuthenticatedUsername().charAt(0).toUpperCase() }}</span>
           <span>{{ authService.getAuthenticatedUsername() }}</span>

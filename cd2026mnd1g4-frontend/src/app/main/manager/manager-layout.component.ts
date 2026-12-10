@@ -259,25 +259,6 @@ export class ManagerLayoutComponent implements OnInit {
     return currentPath === route;
   }
 
-  goToWaiter(): void {
-    this.router.navigate(['/main/waiter']);
-  }
-
-  selectView(event: Event): void {
-    if (!(event.target instanceof HTMLSelectElement)) {
-      throw new Error('No se pudo leer la vista seleccionada.');
-    }
-    if (event.target.value === 'waiter') {
-      this.goToWaiter();
-      return;
-    }
-    if (event.target.value === 'manager') {
-      this.router.navigate(['/main/manager/sales']);
-      return;
-    }
-    throw new Error('La vista seleccionada no es válida.');
-  }
-
   goToAlerts(): void {
     this.router.navigate(['/main/manager/inicio']);
   }

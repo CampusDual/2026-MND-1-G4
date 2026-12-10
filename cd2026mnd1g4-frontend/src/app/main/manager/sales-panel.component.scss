@@ -17,7 +17,6 @@ app-sales-panel {
 .sales-heading,
 .sales-heading-main,
 .sales-filters,
-.sales-tabs,
 .sales-period-filter,
 .sales-card-heading,
 .sales-kpi-change {
@@ -49,28 +48,6 @@ app-sales-panel {
   color: #49372b;
   font-size: clamp(1.15rem, 1.8vw, 1.55rem);
   line-height: 1.2;
-}
-
-.sales-tabs {
-  gap: 0.25rem;
-  padding: 0.18rem;
-  border-radius: 0.7rem;
-  background: #eee8df;
-}
-
-.sales-tab {
-  padding: 0.5rem 0.85rem;
-  border-radius: 0.55rem;
-  color: #77685b;
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.sales-tab-active {
-  background: #fff;
-  box-shadow: 0 2px 6px rgb(61 43 29 / 10%);
-  color: #5b4636;
 }
 
 .sales-filters {
