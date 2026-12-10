@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, Signal, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { interval } from 'rxjs';
+import { visibleChartPoints } from './chart-point.util';
 import { InfoPopoverComponent } from './info-popover.component';
 import { PromotionService } from './promotion.service';
 import { SalesPeriod, SalesService } from './sales.service';
@@ -35,8 +37,17 @@ export class LoyaltyAnalysisComponent {
   ];
   readonly selectedPeriod = signal<SalesPeriod>('today');
   readonly selectedVenueId = signal<string | null>(null);
+  private readonly currentTime = signal<Date>(new Date());
   private readonly promotions = signal<Promotion[]>([]);
   readonly stats: Signal<LoyaltyStats>;
+
+  get barrasVisibles(): LoyaltyStats['series'] {
+    return visibleChartPoints(
+      this.stats().series,
+      this.currentTime(),
+      (point) => point.identified + point.unidentified > 0
+    );
+  }
 
   constructor(
     private readonly analysisService: LoyaltyAnalysisService,
@@ -71,6 +82,9 @@ export class LoyaltyAnalysisComponent {
     this.venueService.selectedVenue$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((venueId: string | null) => this.selectedVenueId.set(venueId));
+    interval(30_000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.currentTime.set(new Date()));
   }
 
   selectPeriod(period: SalesPeriod): void {

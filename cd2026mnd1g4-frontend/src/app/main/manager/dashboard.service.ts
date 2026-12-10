@@ -175,8 +175,11 @@ export class DashboardService {
         (dayOrders: ManagerOrder[], index: number) =>
           this.salesUntil(dayOrders, this.dateAtHour(comparableDates[index], hour))
       ));
+      const startAt: Date = new Date(now);
+      startAt.setHours(Math.floor(hour), 0, 0, 0);
       return {
         hour,
+        startAt,
         currentSalesCents: this.salesUntil(currentDayOrders, currentTime),
         typicalSalesCents
       };
@@ -208,6 +211,7 @@ export class DashboardService {
     const hourlySales: ForecastSalesPoint[] = venues[0]?.hourlySales.map(
       (point: ForecastSalesPoint, index: number) => ({
         hour: point.hour,
+        startAt: point.startAt,
         currentSalesCents: venues.reduce(
           (total: number, venue: ForecastVenue) =>
             total + (venue.hourlySales[index]?.currentSalesCents ?? 0),

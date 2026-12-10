@@ -89,17 +89,17 @@
               <line x1="0" y1="45" x2="100" y2="45" class="manager-sales-chart-grid"></line>
               <polyline
                 class="manager-sales-chart-typical"
-                [attr.points]="forecastLinePoints(snapshot.forecast.hourlySales, 'typicalSalesCents')"
+                [attr.points]="forecastLinePoints(visibleForecastPoints, 'typicalSalesCents')"
               ></polyline>
               <polyline
                 class="manager-sales-chart-current"
-                [attr.points]="forecastLinePoints(snapshot.forecast.hourlySales, 'currentSalesCents')"
+                [attr.points]="forecastLinePoints(visibleForecastPoints, 'currentSalesCents')"
               ></polyline>
             </svg>
             <div class="manager-sales-chart-labels">
-              <span>{{ snapshot.forecast.hourlySales.length ? forecastHourLabel(snapshot.forecast.hourlySales[0].hour) : '' }}</span>
+              <span>{{ visibleForecastPoints.length ? forecastHourLabel(visibleForecastPoints[0].hour) : '' }}</span>
               <span>Hoy frente a un día normal</span>
-              <span>{{ snapshot.forecast.hourlySales.length ? forecastHourLabel(snapshot.forecast.hourlySales[snapshot.forecast.hourlySales.length - 1].hour) : '' }}</span>
+              <span>{{ visibleForecastPoints.length ? forecastHourLabel(visibleForecastPoints[visibleForecastPoints.length - 1].hour) : '' }}</span>
             </div>
           </div>
           @if (selectedVenueId === null) {

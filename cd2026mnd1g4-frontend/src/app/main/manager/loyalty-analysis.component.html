@@ -70,8 +70,9 @@
       <span><i class="loyalty-legend-unidentified"></i> No identificados</span>
     </div>
     <div class="loyalty-series" role="img" aria-label="Pedidos identificados y no identificados del periodo">
-      @for (point of stats().series; track point.label) {
-        <div class="loyalty-series-column" [title]="point.label + ': ' + point.identified + ' identificados, ' + point.unidentified + ' no identificados'">
+      @for (point of barrasVisibles; track point.label) {
+        <div class="loyalty-series-column"
+          [title]="point.label + ': ' + point.identified + ' identificados, ' + point.unidentified + ' no identificados'">
           <div class="loyalty-series-track">
             <span class="loyalty-series-identified" [style.height.%]="point.identifiedPercent"></span>
             <span class="loyalty-series-unidentified" [style.height.%]="point.unidentifiedPercent"></span>

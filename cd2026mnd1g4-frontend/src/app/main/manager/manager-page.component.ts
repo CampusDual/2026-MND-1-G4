@@ -1,9 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
-import { combineLatest, filter } from 'rxjs';
+import { combineLatest, filter, interval } from 'rxjs';
 import {
   DashboardInsight,
   DashboardMetric,
@@ -25,6 +25,7 @@ import {
   Store
 } from '../waiter/models/waiter.models';
 import { PromotionService } from './promotion.service';
+import { visibleChartPoints } from './chart-point.util';
 
 interface PromotionForm {
   name: string;
@@ -57,6 +58,7 @@ interface PromotionTemplate {
 })
 export class ManagerPageComponent implements OnInit {
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
+  private readonly currentTime = signal<Date>(new Date());
   screenTitle: string = 'Inicio';
   isHome: boolean = true;
   isPromotions: boolean = false;
@@ -67,6 +69,14 @@ export class ManagerPageComponent implements OnInit {
     { label: 'Nueva promoción', route: '/main/manager/promociones/nueva' }
   ];
   selectedVenueId: string | null = null;
+  get visibleForecastPoints(): ForecastSalesPoint[] {
+    return visibleChartPoints(
+      this.snapshot.forecast.hourlySales,
+      this.currentTime(),
+      (point: ForecastSalesPoint) =>
+        point.currentSalesCents > 0 || point.typicalSalesCents > 0
+    );
+  }
   snapshot: DashboardSnapshot = {
     metrics: [],
     todayOrders: [],
@@ -182,6 +192,15 @@ export class ManagerPageComponent implements OnInit {
         this.selectedVenueId = storeId;
         if (this.isHome) {
           this.refreshDashboard(storeId);
+        }
+      });
+
+    interval(30_000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.currentTime.set(new Date());
+        if (this.isHome) {
+          this.refreshDashboard(this.selectedVenueId);
         }
       });
   }

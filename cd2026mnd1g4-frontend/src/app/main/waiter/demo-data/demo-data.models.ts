@@ -66,16 +66,6 @@ export interface DemoReward {
   active: boolean;
 }
 
-export interface DemoPointsMovement {
-  id: string;
-  customer_id: string;
-  order_id: string | null;
-  movement_type: 'EARN' | 'REDEEM';
-  points: number;
-  day_offset: number;
-  time: string;
-}
-
 export interface DemoShowcaseStock {
   day_offset: number;
   store_id: string;

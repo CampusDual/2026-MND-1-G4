@@ -51,6 +51,7 @@ export interface ForecastVenue {
 
 export interface ForecastSalesPoint {
   hour: number;
+  startAt: Date;
   currentSalesCents: number;
   typicalSalesCents: number;
 }

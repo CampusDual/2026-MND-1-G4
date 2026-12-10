@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, OnInit, Signal, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { interval } from 'rxjs';
 import { SelectedVenueService } from './selected-venue.service';
+import { visibleChartPoints } from './chart-point.util';
 import {
   SalesKpiValue,
   SalesPeriod,
@@ -17,6 +19,7 @@ import { WaiterDataService } from '../waiter/waiter-data.service';
   standalone: true,
   imports: [CommonModule],
   templateUrl: './sales-panel.component.html',
+  styleUrl: './sales-panel.component.scss'
 })
 export class SalesPanelComponent implements OnInit {
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
@@ -28,7 +31,16 @@ export class SalesPanelComponent implements OnInit {
   ];
   readonly selectedPeriod = signal<SalesPeriod>('today');
   readonly selectedVenueId = signal<string | null>(null);
+  private readonly currentTime = signal<Date>(new Date());
   readonly stats: Signal<SalesStats>;
+
+  get visibleEvolution(): SalesStats['evolution'] {
+    return visibleChartPoints(
+      this.stats().evolution,
+      this.currentTime(),
+      (point) => point.value > 0
+    );
+  }
 
   constructor(
     private readonly salesService: SalesService,
@@ -37,13 +49,15 @@ export class SalesPanelComponent implements OnInit {
   ) {
     this.venues = this.dataService.getVenues().filter((venue: Venue) => venue.active);
     this.stats = computed(() => {
-      const range = this.salesService.getPeriodRange(this.selectedPeriod());
+      const now: Date = this.currentTime();
+      const range = this.salesService.getPeriodRange(this.selectedPeriod(), now);
       return this.salesService.getSalesStats(
         this.dataService.salesOrders(),
         this.dataService.salesOrderLines(),
         range.from,
         range.to,
-        this.selectedVenueId()
+        this.selectedVenueId(),
+        now
       );
     });
   }
@@ -54,6 +68,9 @@ export class SalesPanelComponent implements OnInit {
       .subscribe((venueId: string | null) => {
         this.selectedVenueId.set(venueId);
       });
+    interval(30_000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.currentTime.set(new Date()));
   }
 
   selectPeriod(period: SalesPeriod): void {

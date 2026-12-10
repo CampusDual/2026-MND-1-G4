@@ -5,7 +5,6 @@ import { PromotionService } from '../manager/promotion.service';
 import { DEMO_CUSTOMERS } from './demo-data/customer.data';
 import { DEMO_PRODUCTS } from './demo-data/product.data';
 import { DEMO_REWARDS } from './demo-data/reward.data';
-import { DEMO_SHOWCASE_STOCK } from './demo-data/showcase-stock.data';
 import { DEMO_SUPPLIERS } from './demo-data/supplier.data';
 import { DEMO_SUPPLIER_ORDERS } from './demo-data/supplier-order.data';
 import { DEMO_VENUES } from './demo-data/venue.data';
@@ -273,17 +272,96 @@ export class WaiterDataService {
     }));
   }
 
-  /** Devuelve una copia de los pedidos recientes a proveedores y sus líneas. */
+  /** Genera un historial determinista de pedidos a proveedores para los últimos 90 días. */
   getDemoSupplierOrders(): DemoSupplierOrder[] {
-    return DEMO_SUPPLIER_ORDERS.map((order: DemoSupplierOrder) => ({
-      ...order,
-      lines: order.lines.map((line) => ({ ...line }))
-    }));
+    const history: DemoSupplierOrder[] = [];
+    for (let dayOffset: number = 89; dayOffset >= 0; dayOffset -= 1) {
+      if (dayOffset % 3 !== 0) {
+        continue;
+      }
+      const orderDateKey: string = this.dateOffsetKey(dayOffset);
+      const orderDate: Date = new Date(`${orderDateKey}T12:00:00`);
+      const seed: number = this.historicalOrderSeed(orderDate, 'suppliers', 0);
+      const templateIndex: number = seed % DEMO_SUPPLIER_ORDERS.length;
+      const template: DemoSupplierOrder | undefined = DEMO_SUPPLIER_ORDERS[templateIndex];
+      if (!template) {
+        throw new Error('No hay pedidos de ejemplo para generar el historial de compras.');
+      }
+      history.push({
+        ...template,
+        id: `${template.id}-${orderDateKey}`,
+        ordered_day_offset: dayOffset,
+        expected_day_offset: Math.max(0, dayOffset - 1),
+        status: dayOffset === 0
+          ? template.status
+          : template.status === 'Incidencia' && dayOffset % 9 === 0
+            ? 'Incidencia'
+            : 'Recibido',
+        lines: template.lines.map((line) => ({ ...line }))
+      });
+    }
+    return history;
   }
 
   /** Devuelve el histórico de stock diario de vitrina sin alterar el stock operativo. */
   getDemoShowcaseStock(): DemoShowcaseStock[] {
-    return DEMO_SHOWCASE_STOCK.map((stock: DemoShowcaseStock) => ({ ...stock }));
+    const now: Date = new Date();
+    const todayKey: string = this.localDateKey(now);
+    const ordersById: Map<string, CustomerOrder> = new Map(
+      this.salesOrders().map((order: CustomerOrder) => [order.id, order])
+    );
+    const soldByDay: Map<string, number> = new Map();
+    for (const line of this.salesOrderLines()) {
+      const order: CustomerOrder | undefined = ordersById.get(line.orderId);
+      if (!order) {
+        continue;
+      }
+      const key: string = `${this.localDateKey(new Date(order.createdAt))}|${order.venueId}|${line.productId}`;
+      soldByDay.set(key, (soldByDay.get(key) ?? 0) + line.quantity);
+    }
+    const stockByKey: Map<string, DemoShowcaseStock> = new Map();
+    for (const confirmation of this.bakeryStockConfirmations()) {
+      const confirmationDate: Date = new Date(confirmation.confirmedAt);
+      const dateKey: string = this.localDateKey(confirmationDate);
+      const dayOffset: number = this.daysBetweenDateKeys(dateKey, todayKey);
+      if (dayOffset < 0 || dayOffset >= 90) {
+        continue;
+      }
+      for (const product of this.products) {
+        if (product.category !== 'pastry') {
+          continue;
+        }
+        const received: number = confirmation.receivedQuantities[product.id] ?? 0;
+        if (received <= 0) {
+          continue;
+        }
+        const key: string = `${dayOffset}|${confirmation.venueId}|${product.id}`;
+        const row: DemoShowcaseStock = stockByKey.get(key) ?? {
+          day_offset: dayOffset,
+          store_id: confirmation.venueId,
+          product_id: product.id,
+          stock_initial: 0,
+          sold: 0,
+          leftover: 0,
+          confirmed_by_waiter_id: confirmation.waiterId
+        };
+        row.stock_initial += received;
+        row.confirmed_by_waiter_id = confirmation.waiterId;
+        stockByKey.set(key, row);
+      }
+    }
+    for (const row of stockByKey.values()) {
+      row.sold = soldByDay.get(
+        `${this.dateOffsetKey(row.day_offset)}|${row.store_id}|${row.product_id}`
+      ) ?? 0;
+      row.leftover = Math.max(0, row.stock_initial - row.sold);
+    }
+    return [...stockByKey.values()].sort(
+      (first: DemoShowcaseStock, second: DemoShowcaseStock) =>
+        first.day_offset - second.day_offset
+        || first.store_id.localeCompare(second.store_id)
+        || first.product_id.localeCompare(second.product_id)
+    );
   }
 
   getTakeawayLocation(): WaiterLocation {
@@ -936,19 +1014,13 @@ export class WaiterDataService {
     const now: Date = new Date();
     const today: Date = new Date(now);
     today.setHours(0, 0, 0, 0);
-    const hourlyPattern: number[] = [8, 8, 9, 9, 10, 10, 11, 16, 16, 17, 17, 18];
+    const hourlyPattern: number[] = [
+      7, 8, 8, 9, 9, 10, 10, 11, 12, 13, 16, 16, 17, 17, 18, 18
+    ];
     const orders: ManagerOrder[] = [];
     const salesOrders: CustomerOrder[] = [];
     const salesOrderLines: OrderLine[] = [];
     const pointsMovements: PointsMovement[] = [];
-    const historicalOrderCount: number = 90 * this.stores.reduce(
-      (total: number, store: Store) =>
-        total + (store.id === 'store-main' ? 70 : 65),
-      0
-    );
-    const historicalPromotionSchedule: (string | null)[] =
-      this.createHistoricalPromotionSchedule(historicalOrderCount);
-    let historicalOrderOrdinal: number = 0;
     const customerBalances: Map<string, number> = new Map(
       this.customers.map((customer: Customer) => [customer.id, customer.points])
     );
@@ -958,14 +1030,17 @@ export class WaiterDataService {
         const store: Store = this.stores[venueIndex];
         const orderCount: number = venueIndex === 0 ? 70 : 65;
         for (let orderIndex: number = 0; orderIndex < orderCount; orderIndex += 1) {
-          const promotionId: string | null = historicalPromotionSchedule[historicalOrderOrdinal] ?? null;
-          historicalOrderOrdinal += 1;
-          const seed: number = dayOffset * 17 + orderIndex * 23 + venueIndex * 31;
-          const hour: number = hourlyPattern[(orderIndex * 3 + dayOffset * 2 + venueIndex * 4)
-            % hourlyPattern.length];
           const createdAt: Date = new Date(today);
           createdAt.setDate(today.getDate() - dayOffset);
-          createdAt.setHours(hour, (seed * 7) % 60, 0, 0);
+          const seed: number = this.historicalOrderSeed(createdAt, store.id, orderIndex);
+          const promotionId: string | null = this.historicalPromotionForSeed(seed);
+          const hour: number = hourlyPattern[orderIndex % hourlyPattern.length];
+          const isToday: boolean = this.localDateKey(createdAt) === this.localDateKey(now);
+          const latestMinute: number = isToday && hour === now.getHours()
+            ? now.getMinutes()
+            : 59;
+          const minute: number = latestMinute > 0 ? seed % (latestMinute + 1) : 0;
+          createdAt.setHours(hour, minute, 0, 0);
           if (createdAt > now) {
             continue;
           }
@@ -978,8 +1053,7 @@ export class WaiterDataService {
             throw new Error(`No se encuentra el camarero ${waiterId} del historial.`);
           }
 
-          const isRewardOrder: boolean = orderIndex === 2
-            || (orderIndex === 5 && (dayOffset + venueIndex) % 4 === 0);
+          const isRewardOrder: boolean = seed % 35 === 0;
           const reward: Reward | undefined = isRewardOrder
             ? this.rewards[(dayOffset + venueIndex + orderIndex) % this.rewards.length]
             : undefined;
@@ -1006,8 +1080,7 @@ export class WaiterDataService {
           const customerPool: Customer[] = this.customers.filter((candidate: Customer) =>
             this.customerVenues.get(candidate.id)?.includes(store.id)
           );
-          const redemptionOrdinal: number = Math.floor(dayOffset * 2 + venueIndex + orderIndex / 3);
-          const desiredOriginVenueId: string = isRewardOrder && redemptionOrdinal % 5 === 0
+          const desiredOriginVenueId: string = isRewardOrder && seed % 5 === 0
             ? this.stores.find((candidate: Store) => candidate.id !== store.id)?.id ?? store.id
             : store.id;
           const eligibleRewardCustomers: Customer[] = this.customers.filter(
@@ -1252,6 +1325,30 @@ export class WaiterDataService {
     return hour < 12 ? 'waiter-ivan' : 'waiter-sara';
   }
 
+  private historicalOrderSeed(date: Date, storeId: string, orderIndex: number): number {
+    const seedText: string = `${this.localDateKey(date)}|${storeId}|${orderIndex}`;
+    let seed: number = 2_166_136_261;
+    for (let index: number = 0; index < seedText.length; index += 1) {
+      seed ^= seedText.charCodeAt(index);
+      seed = Math.imul(seed, 16_777_619);
+    }
+    return seed >>> 0;
+  }
+
+  private historicalPromotionForSeed(seed: number): string | null {
+    const promotionSlot: number = seed % 1000;
+    if (promotionSlot < 10) {
+      return 'promo-pastry-two-for-one';
+    }
+    if (promotionSlot < 15) {
+      return 'promo-napolitana-20';
+    }
+    if (promotionSlot < 21) {
+      return 'promo-order-15';
+    }
+    return null;
+  }
+
   private historicalProducts(
     seed: number,
     promotionId: string | null,
@@ -1300,26 +1397,6 @@ export class WaiterDataService {
       }
     }
     return selected;
-  }
-
-  private createHistoricalPromotionSchedule(totalOrders: number): (string | null)[] {
-    const schedule: (string | null)[] = new Array(totalOrders).fill(null);
-    const targets: { promotionId: string; uses: number }[] = [
-      { promotionId: 'promo-pastry-two-for-one', uses: 120 },
-      { promotionId: 'promo-napolitana-20', uses: 54 },
-      { promotionId: 'promo-order-15', uses: 75 }
-    ];
-    for (const target of targets) {
-      for (let use: number = 0; use < target.uses; use += 1) {
-        const preferredIndex: number = Math.floor((use + 0.5) * totalOrders / target.uses);
-        let index: number = preferredIndex;
-        while (schedule[index] !== null) {
-          index = (index + 1) % totalOrders;
-        }
-        schedule[index] = target.promotionId;
-      }
-    }
-    return schedule;
   }
 
   private historicalPromotionDiscount(
@@ -1751,6 +1828,24 @@ export class WaiterDataService {
     const month: string = String(date.getMonth() + 1).padStart(2, '0');
     const day: string = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
+  }
+
+  private dateOffsetKey(dayOffset: number): string {
+    const date: Date = new Date();
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - dayOffset);
+    return this.localDateKey(date);
+  }
+
+  private daysBetweenDateKeys(fromKey: string, toKey: string): number {
+    const [fromYear, fromMonth, fromDay] = fromKey.split('-').map(Number);
+    const [toYear, toMonth, toDay] = toKey.split('-').map(Number);
+    if (!fromYear || !fromMonth || !fromDay || !toYear || !toMonth || !toDay) {
+      throw new Error('No se pudo interpretar una fecha del historial de vitrina.');
+    }
+    const fromUtc: number = Date.UTC(fromYear, fromMonth - 1, fromDay);
+    const toUtc: number = Date.UTC(toYear, toMonth - 1, toDay);
+    return Math.round((toUtc - fromUtc) / 86_400_000);
   }
 
   private copyCustomer(customer: Customer | null): Customer | null {

@@ -26,6 +26,7 @@ export interface SalesKpiValue extends SalesKpiDefinition {
 
 export interface SalesEvolutionPoint {
   label: string;
+  startAt: Date;
   value: number;
   barPercent: number;
 }
@@ -113,7 +114,8 @@ export class SalesService {
     lines: OrderLine[],
     from: Date,
     to: Date,
-    venueId: string | null
+    venueId: string | null,
+    now: Date = new Date()
   ): SalesStats {
     if (from >= to) {
       throw new Error('El periodo de ventas debe tener una fecha de inicio anterior a la fecha final.');
@@ -123,7 +125,6 @@ export class SalesService {
       throw new Error('El local seleccionado no existe.');
     }
 
-    const now: Date = new Date();
     const currentEnd: Date = to < now ? to : now;
     const products: Product[] = this.dataService.getProductsSnapshot();
     const currentOrders: CustomerOrder[] = this.ordersInRange(
@@ -219,7 +220,11 @@ export class SalesService {
     }
   }
 
-  private evolution(from: Date, to: Date, orders: CustomerOrder[]): SalesEvolutionPoint[] {
+  private evolution(
+    from: Date,
+    to: Date,
+    orders: CustomerOrder[]
+  ): SalesEvolutionPoint[] {
     if (this.isOneDay(from, to)) {
       const hourlySales: Map<number, number> = new Map<number, number>();
       for (let hour: number = 7; hour <= 21; hour += 1) {
@@ -231,7 +236,8 @@ export class SalesService {
       });
       return this.withBarPercent([...hourlySales.entries()].map(([hour, value]) => ({
         label: `${String(hour).padStart(2, '0')}:00`,
-        value
+        startAt: new Date(madridMidnight(madridDate(from)).getTime() + hour * 3_600_000),
+        value,
       })));
     }
 
@@ -249,7 +255,12 @@ export class SalesService {
       const [, month, day]: number[] = dayKey.split('-').map(Number);
       return {
         label: `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}`,
-        value
+        startAt: madridMidnight({
+          year: Number(dayKey.slice(0, 4)),
+          month,
+          day
+        }),
+        value,
       };
     }));
   }

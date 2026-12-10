@@ -1,8 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, Signal, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { interval } from 'rxjs';
 import { Venue } from '../waiter/models/waiter.models';
 import { WaiterDataService } from '../waiter/waiter-data.service';
+import { visibleChartPoints } from './chart-point.util';
 import { InfoPopoverComponent } from './info-popover.component';
 import { SalesPeriod, SalesService } from './sales.service';
 import { SelectedVenueService } from './selected-venue.service';
@@ -26,7 +28,16 @@ export class WasteAnalysisComponent {
   ];
   readonly selectedPeriod = signal<SalesPeriod>('today');
   readonly selectedVenueId = signal<string | null>(null);
+  private readonly currentTime = signal<Date>(new Date());
   readonly stats: Signal<WasteStats>;
+
+  get visibleSeries(): WasteStats['series'] {
+    return visibleChartPoints(
+      this.stats().series,
+      this.currentTime(),
+      (point) => point.sold + point.rescued + point.waste > 0
+    );
+  }
 
   constructor(
     private readonly analysisService: WasteAnalysisService,
@@ -36,7 +47,8 @@ export class WasteAnalysisComponent {
   ) {
     this.venues = this.dataService.getVenues().filter((venue: Venue) => venue.active);
     this.stats = computed(() => {
-      const range = this.salesService.getPeriodRange(this.selectedPeriod());
+      const now: Date = this.currentTime();
+      const range = this.salesService.getPeriodRange(this.selectedPeriod(), now);
       return this.analysisService.getWasteStats(
         this.dataService.salesOrders(),
         this.dataService.salesOrderLines(),
@@ -46,12 +58,16 @@ export class WasteAnalysisComponent {
         range.from,
         range.to,
         this.selectedVenueId(),
-        this.selectedPeriod()
+        this.selectedPeriod(),
+        now
       );
     });
     this.venueService.selectedVenue$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((venueId: string | null) => this.selectedVenueId.set(venueId));
+    interval(30_000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.currentTime.set(new Date()));
   }
 
   selectPeriod(period: SalesPeriod): void {

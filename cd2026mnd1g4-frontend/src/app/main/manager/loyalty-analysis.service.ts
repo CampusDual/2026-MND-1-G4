@@ -25,6 +25,7 @@ export interface LoyaltyKpiValue extends LoyaltyKpiDefinition {
 
 export interface LoyaltySeriesPoint {
   label: string;
+  startAt: Date;
   identified: number;
   unidentified: number;
   identifiedPercent: number;
@@ -146,7 +147,8 @@ export class LoyaltyAnalysisService {
     from: Date,
     to: Date,
     venueId: string | null,
-    period: SalesPeriod
+    period: SalesPeriod,
+    now: Date = new Date()
   ): LoyaltyStats {
     if (from >= to) {
       throw new Error('El periodo de fidelización debe tener una fecha de inicio anterior a la fecha final.');
@@ -155,7 +157,6 @@ export class LoyaltyAnalysisService {
       throw new Error('El local seleccionado no existe.');
     }
 
-    const now: Date = new Date();
     const currentRange: DateRange = { from, to: to < now ? to : now };
     const previousRange: DateRange = this.previousRange(from, now, period);
     const currentTotals: Totals = this.totals(
@@ -261,7 +262,11 @@ export class LoyaltyAnalysisService {
     };
   }
 
-  private series(orders: CustomerOrder[], from: Date, period: SalesPeriod): LoyaltySeriesPoint[] {
+  private series(
+    orders: CustomerOrder[],
+    from: Date,
+    period: SalesPeriod
+  ): LoyaltySeriesPoint[] {
     const buckets: Map<string, { identified: number; unidentified: number }> = new Map();
     if (period === 'today') {
       for (let hour: number = 7; hour <= 21; hour += 1) {
@@ -302,14 +307,27 @@ export class LoyaltyAnalysisService {
       const label: string = period === 'today'
         ? `${Number(key)} h`
         : this.madridWeekdayFormatter.format(new Date(`${key}T12:00:00Z`));
+      const startAt: Date = period === 'today'
+        ? new Date(this.madridMidnight(this.madridDate(from)).getTime()
+          + Number(key) * 60 * 60 * 1000)
+        : this.madridMidnight(this.parseDateKey(key));
       return {
         label,
+        startAt,
         identified: bucket.identified,
         unidentified: bucket.unidentified,
         identifiedPercent: (bucket.identified / peak) * 100,
-        unidentifiedPercent: (bucket.unidentified / peak) * 100,
+        unidentifiedPercent: (bucket.unidentified / peak) * 100
       };
     });
+  }
+
+  private parseDateKey(dateKey: string): MadridDate {
+    const [year, month, day] = dateKey.split('-').map(Number);
+    if (!year || !month || !day) {
+      throw new Error(`No se pudo interpretar la fecha ${dateKey} del gráfico.`);
+    }
+    return { year, month, day };
   }
 
   private promotionPerformance(

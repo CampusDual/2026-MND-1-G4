@@ -51,7 +51,7 @@
     </header>
     <div class="sales-evolution-chart" role="img"
       [attr.aria-label]="stats().evolutionTitle + ' del periodo seleccionado'">
-      @for (point of stats().evolution; track point.label) {
+      @for (point of visibleEvolution; track point.label) {
         <div class="sales-evolution-column" [title]="point.label + ': ' + formatCurrency(point.value)">
           <div class="sales-evolution-bar-wrap">
             <span class="sales-evolution-bar" [style.height.%]="point.barPercent"></span>

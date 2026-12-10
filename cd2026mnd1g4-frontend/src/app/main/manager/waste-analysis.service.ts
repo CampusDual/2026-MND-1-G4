@@ -6,6 +6,7 @@ import {
   Product,
   Venue
 } from '../waiter/models/waiter.models';
+import { madridDayStart } from './chart-point.util';
 import { SalesPeriod, SalesPeriodRange } from './sales.service';
 
 export interface WasteKpi {
@@ -33,6 +34,7 @@ export interface WasteProductRow {
 
 export interface WasteSeriesPoint {
   label: string;
+  startAt: Date;
   sold: number;
   rescued: number;
   waste: number;
@@ -182,7 +184,7 @@ export class WasteAnalysisService {
         this.periodDayCount(diagnosisRange)
       ),
       seriesTitle: period === 'today' ? 'Por producto · hoy' : 'Por día',
-      series: this.series(currentDays, pastryProducts, period, currentRange),
+      series: this.series(currentDays, pastryProducts, period, { from, to }),
       suggestedDay: this.tomorrowLabel(now),
       suggestedVenue: venueId === null
         ? 'Todos los locales'
@@ -527,6 +529,7 @@ export class WasteAnalysisService {
       label: period === 'today'
         ? products.find((product: Product) => product.id === key)?.name ?? key
         : this.shortDate(key),
+      startAt: period === 'today' ? range.from : madridDayStart(key),
       sold: bucket.sold,
       rescued: bucket.rescued,
       waste: bucket.waste,

@@ -77,7 +77,7 @@
       </div>
     </header>
     <div class="waste-series" role="img" aria-label="Unidades vendidas, rescatadas y merma en el periodo">
-      @for (point of stats().series; track point.label) {
+      @for (point of visibleSeries; track point.label) {
         <div class="waste-series-column"
           [title]="point.label + ': ' + (point.sold + point.rescued) + ' vendidas, ' + point.rescued + ' rescatadas, ' + point.waste + ' de merma'">
           <div class="waste-series-track">
