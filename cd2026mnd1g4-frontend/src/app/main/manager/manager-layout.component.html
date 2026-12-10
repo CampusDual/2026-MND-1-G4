@@ -142,10 +142,10 @@
         <svg class="manager-menu-icon" aria-hidden="true"><use href="#manager-icon-settings" /></svg>
         <span class="manager-menu-label">Configuración</span>
       </a>
-      <button class="manager-menu-link" type="button" title="Ir a vista del mesero" (click)="goToWaiter()">
+      <a class="manager-menu-link" routerLink="/main/waiter" title="Ir a vista del mesero">
         <svg class="manager-menu-icon" aria-hidden="true"><use href="#manager-icon-open" /></svg>
         <span class="manager-menu-label">Ir a vista del mesero</span>
-      </button>
+      </a>
       <button class="manager-menu-link manager-logout" type="button" title="Cerrar sesión" (click)="logout()">
         <svg class="manager-menu-icon" aria-hidden="true"><use href="#manager-icon-logout" /></svg>
         <span class="manager-menu-label">Cerrar sesión</span>

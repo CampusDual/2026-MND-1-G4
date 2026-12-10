@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, Signal, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { SelectedVenueService } from './selected-venue.service';
@@ -27,9 +27,9 @@ export class SalesPanelComponent implements OnInit {
     { id: 'week', label: 'Semana' },
     { id: 'month', label: 'Mes' }
   ];
-  selectedPeriod: SalesPeriod = 'today';
-  selectedVenueId: string | null = null;
-  stats: SalesStats;
+  readonly selectedPeriod = signal<SalesPeriod>('today');
+  readonly selectedVenueId = signal<string | null>(null);
+  readonly stats: Signal<SalesStats>;
 
   constructor(
     private readonly salesService: SalesService,
@@ -37,24 +37,28 @@ export class SalesPanelComponent implements OnInit {
     private readonly venueService: SelectedVenueService
   ) {
     this.venues = this.dataService.getVenues().filter((venue: Venue) => venue.active);
-    this.stats = this.currentStats();
+    this.stats = computed(() => {
+      const range = this.salesService.getPeriodRange(this.selectedPeriod());
+      return this.salesService.getSalesStats(
+        this.dataService.salesOrders(),
+        this.dataService.salesOrderLines(),
+        range.from,
+        range.to,
+        this.selectedVenueId()
+      );
+    });
   }
 
   ngOnInit(): void {
     this.venueService.selectedVenue$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((venueId: string | null) => {
-        this.selectedVenueId = venueId;
-        this.refresh();
+        this.selectedVenueId.set(venueId);
       });
-    this.dataService.dashboardOrders$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.refresh());
   }
 
   selectPeriod(period: SalesPeriod): void {
-    this.selectedPeriod = period;
-    this.refresh();
+    this.selectedPeriod.set(period);
   }
 
   selectVenue(event: Event): void {
@@ -89,12 +93,4 @@ export class SalesPanelComponent implements OnInit {
     return percent >= 0 ? 'sales-positive' : 'sales-negative';
   }
 
-  private refresh(): void {
-    this.stats = this.currentStats();
-  }
-
-  private currentStats(): SalesStats {
-    const range = this.salesService.getPeriodRange(this.selectedPeriod);
-    return this.salesService.getSalesStats(range.from, range.to, this.selectedVenueId);
-  }
 }

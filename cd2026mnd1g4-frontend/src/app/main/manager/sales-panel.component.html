@@ -14,14 +14,14 @@
     <div class="sales-filters">
       <div class="sales-period-filter" aria-label="Periodo de ventas">
         @for (period of periods; track period.id) {
-          <button type="button" [class.sales-period-active]="selectedPeriod === period.id"
-            [attr.aria-pressed]="selectedPeriod === period.id"
+          <button type="button" [class.sales-period-active]="selectedPeriod() === period.id"
+            [attr.aria-pressed]="selectedPeriod() === period.id"
             (click)="selectPeriod(period.id)">{{ period.label }}</button>
         }
       </div>
       <label class="sales-venue-filter">
         <span>Local</span>
-        <select [value]="selectedVenueId ?? ''" (change)="selectVenue($event)" aria-label="Filtrar por local">
+        <select [value]="selectedVenueId() ?? ''" (change)="selectVenue($event)" aria-label="Filtrar por local">
           <option value="">Todos</option>
           @for (venue of venues; track venue.id) {
             <option [value]="venue.id">{{ venue.name }}</option>
@@ -32,7 +32,7 @@
   </header>
 
   <section class="sales-kpi-grid" aria-label="Indicadores de ventas">
-    @for (kpi of stats.kpis; track kpi.id; let first = $first) {
+    @for (kpi of stats().kpis; track kpi.id; let first = $first) {
       <article class="sales-kpi-card" [class.sales-kpi-primary]="first">
         <div class="sales-kpi-title">{{ kpi.title }}</div>
         <strong class="sales-kpi-value">{{ formatKpi(kpi) }}</strong>
@@ -49,13 +49,13 @@
     <header class="sales-card-heading">
       <div>
         <h3>Evolución de ventas</h3>
-        <p>{{ stats.evolutionTitle }}</p>
+        <p>{{ stats().evolutionTitle }}</p>
       </div>
-      <span class="sales-total">{{ formatCurrency(stats.salesCents) }}</span>
+      <span class="sales-total">{{ formatCurrency(stats().salesCents) }}</span>
     </header>
     <div class="sales-evolution-chart" role="img"
-      [attr.aria-label]="stats.evolutionTitle + ' del periodo seleccionado'">
-      @for (point of stats.evolution; track point.label) {
+      [attr.aria-label]="stats().evolutionTitle + ' del periodo seleccionado'">
+      @for (point of stats().evolution; track point.label) {
         <div class="sales-evolution-column" [title]="point.label + ': ' + formatCurrency(point.value)">
           <div class="sales-evolution-bar-wrap">
             <span class="sales-evolution-bar" [style.height.%]="point.barPercent"></span>
@@ -75,7 +75,7 @@
         </div>
       </header>
       <div class="sales-product-list">
-        @for (product of stats.topProducts; track product.id) {
+        @for (product of stats().topProducts; track product.id) {
           <article class="sales-product-row">
             <div class="sales-row-label">
               <strong>{{ product.name }}</strong>
@@ -94,12 +94,12 @@
     <section class="sales-card sales-list-card">
       <header class="sales-card-heading">
         <div>
-          <h3>{{ selectedVenueId === null ? 'Ventas por local' : 'Ventas por categoría' }}</h3>
-          <p>{{ selectedVenueId === null ? 'Reparto del periodo' : 'Importe y peso sobre las ventas' }}</p>
+          <h3>{{ selectedVenueId() === null ? 'Ventas por local' : 'Ventas por categoría' }}</h3>
+          <p>{{ selectedVenueId() === null ? 'Reparto del periodo' : 'Importe y peso sobre las ventas' }}</p>
         </div>
       </header>
       <div class="sales-breakdown-list">
-        @for (item of (selectedVenueId === null ? stats.salesByVenue : stats.salesByCategory); track item.id) {
+        @for (item of (selectedVenueId() === null ? stats().salesByVenue : stats().salesByCategory); track item.id) {
           <article class="sales-breakdown-row">
             <div class="sales-row-label">
               <strong>{{ item.name }}</strong>

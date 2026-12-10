@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import { ManagerOrder, ManagerOrderLine, ManagerOrderStatus } from '../manager/manager.models';
 import { PromotionService } from '../manager/promotion.service';
@@ -45,6 +45,11 @@ import {
   Waiter,
   WaiterLocation
 } from './models/waiter.models';
+
+interface PersistedLiveOrder {
+  order: CustomerOrder;
+  lines: OrderLine[];
+}
 
 /** Proporciona datos y operaciones simuladas sustituibles por el servicio HTTP real. */
 @Injectable({ providedIn: 'root' })
@@ -158,16 +163,17 @@ export class WaiterDataService {
   }));
 
   private readonly receipts = new Map<string, OrderReceipt>();
+  readonly salesOrders = signal<CustomerOrder[]>([]);
+  readonly salesOrderLines = signal<OrderLine[]>([]);
   private readonly dashboardOrdersSubject: BehaviorSubject<ManagerOrder[]> =
     new BehaviorSubject<ManagerOrder[]>([]);
   readonly dashboardOrders$: Observable<ManagerOrder[]> = this.dashboardOrdersSubject.asObservable();
   private dashboardOrders: ManagerOrder[] = [];
-  private salesOrders: CustomerOrder[] = [];
-  private salesOrderLines: OrderLine[] = [];
   private readonly locationAccounts = new Map<string, LocationAccount>();
   private readonly locationAccountStatuses = new Map<string, LocationAccountStatus>();
   private nextCustomerNumber: number = 81;
   private nextOrderNumber: number = 1;
+  private readonly liveOrdersStorageKey: string = 'smartcafe.liveOrders';
 
   constructor(private readonly promotionService: PromotionService = new PromotionService()) {
     for (const store of this.stores) {
@@ -188,6 +194,7 @@ export class WaiterDataService {
       quantities: { ...this.defaultPastryStockQuantities }
     });
     this.dashboardOrders = this.generateHistoricalOrders();
+    this.loadLiveOrders();
     this.publishDashboardOrders();
   }
 
@@ -227,11 +234,11 @@ export class WaiterDataService {
   }
 
   getSalesOrders(): CustomerOrder[] {
-    return this.salesOrders.map((order: CustomerOrder) => ({ ...order }));
+    return this.salesOrders().map((order: CustomerOrder) => ({ ...order }));
   }
 
   getSalesOrderLines(): OrderLine[] {
-    return this.salesOrderLines.map((line: OrderLine) => ({ ...line }));
+    return this.salesOrderLines().map((line: OrderLine) => ({ ...line }));
   }
 
   getDemoCustomers(): DemoCustomer[] {
@@ -710,7 +717,7 @@ export class WaiterDataService {
     }
 
     const receipt: OrderReceipt = {
-      id: `order-${this.nextOrderNumber++}`,
+      id: `order-${Date.now()}-${this.nextOrderNumber++}`,
       waiterId: waiter.id,
       location: { ...location },
       quote,
@@ -866,8 +873,8 @@ export class WaiterDataService {
     today.setHours(0, 0, 0, 0);
     const hourlyPattern: number[] = [8, 8, 9, 9, 10, 10, 11, 16, 16, 17, 17, 18];
     const orders: ManagerOrder[] = [];
-    this.salesOrders = [];
-    this.salesOrderLines = [];
+    const salesOrders: CustomerOrder[] = [];
+    const salesOrderLines: OrderLine[] = [];
 
     for (let dayOffset: number = 0; dayOffset < 30; dayOffset += 1) {
       for (let venueIndex: number = 0; venueIndex < this.stores.length; venueIndex += 1) {
@@ -918,9 +925,9 @@ export class WaiterDataService {
             status: 'SENT_TO_TPV',
             createdAt: createdAt.toISOString()
           };
-          this.salesOrders.push(order);
+          salesOrders.push(order);
           products.forEach((product: Product, lineIndex: number) => {
-            this.salesOrderLines.push({
+            salesOrderLines.push({
               id: `${orderId}-line-${lineIndex + 1}`,
               orderId,
               productId: product.id,
@@ -947,6 +954,8 @@ export class WaiterDataService {
       }
     }
 
+    this.salesOrders.set(salesOrders);
+    this.salesOrderLines.set(salesOrderLines);
     return orders.sort(
       (first: ManagerOrder, second: ManagerOrder) =>
         new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime()
@@ -1019,17 +1028,17 @@ export class WaiterDataService {
       status: 'SENT_TO_TPV',
       createdAt
     };
-    this.salesOrders.push(order);
-    receipt.quote.lines.forEach((line, index: number) => {
-      this.salesOrderLines.push({
+    this.salesOrders.update((orders: CustomerOrder[]) => [...orders, order]);
+    const newLines: OrderLine[] = receipt.quote.lines.map((line, index: number) => ({
         id: `${receipt.id}-line-${index + 1}`,
         orderId: receipt.id,
         productId: line.productId,
         quantity: line.quantity,
         unitPrice: line.unitPriceCents,
         lineTotal: line.subtotalCents
-      });
-    });
+      }));
+    this.salesOrderLines.update((lines: OrderLine[]) => [...lines, ...newLines]);
+    this.persistLiveOrders(order);
     this.dashboardOrders.push({
       id: order.id,
       createdAt,
@@ -1045,6 +1054,160 @@ export class WaiterDataService {
       lines: request.items.map((line: OrderLineInput) => ({ ...line }))
     });
     this.publishDashboardOrders();
+  }
+
+  private loadLiveOrders(): void {
+    let rawOrders: string | null;
+    try {
+      if (typeof localStorage === 'undefined') {
+        return;
+      }
+      rawOrders = localStorage.getItem(this.liveOrdersStorageKey);
+    } catch (error: unknown) {
+      console.warn('No se pudieron leer los pedidos guardados en este dispositivo.', error);
+      return;
+    }
+    if (!rawOrders) {
+      return;
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawOrders) as unknown;
+    } catch (error: unknown) {
+      console.warn('El historial local de pedidos no tiene un formato JSON válido.', error);
+      return;
+    }
+    if (!Array.isArray(parsed)) {
+      console.warn('El historial local de pedidos no contiene una lista.');
+      return;
+    }
+
+    const restored: PersistedLiveOrder[] = parsed.filter(
+      (record: unknown): record is PersistedLiveOrder => this.isPersistedLiveOrder(record)
+    );
+    if (restored.length !== parsed.length) {
+      console.warn('Se omitieron pedidos locales con datos incompletos o no válidos.');
+    }
+    const loadedOrders: CustomerOrder[] = restored.map((record) => record.order);
+    const loadedLines: OrderLine[] = restored.flatMap((record) => record.lines);
+    this.salesOrders.update((orders: CustomerOrder[]) => [...orders, ...loadedOrders]);
+    this.salesOrderLines.update((lines: OrderLine[]) => [...lines, ...loadedLines]);
+    this.dashboardOrders.push(...restored.map((record) => this.toManagerOrder(record)));
+  }
+
+  private persistLiveOrders(order: CustomerOrder): void {
+    const currentOrders: CustomerOrder[] = this.salesOrders()
+      .filter((candidate: CustomerOrder) => candidate.id.startsWith('order-'));
+    const currentOrderIds: Set<string> = new Set(
+      currentOrders.map((candidate: CustomerOrder) => candidate.id)
+    );
+    const liveOrderLines: OrderLine[] = this.salesOrderLines().filter(
+      (line: OrderLine) => currentOrderIds.has(line.orderId)
+    );
+    const records: PersistedLiveOrder[] = currentOrders.map((candidate: CustomerOrder) => ({
+      order: candidate,
+      lines: liveOrderLines.filter((line: OrderLine) => line.orderId === candidate.id)
+    }));
+    try {
+      if (typeof localStorage === 'undefined') {
+        return;
+      }
+      localStorage.setItem(this.liveOrdersStorageKey, JSON.stringify(records));
+    } catch (error: unknown) {
+      console.warn(`No se pudo guardar el pedido ${order.id} en el almacenamiento local.`, error);
+    }
+  }
+
+  private isPersistedLiveOrder(value: unknown): value is PersistedLiveOrder {
+    if (typeof value !== 'object' || value === null || !('order' in value) || !('lines' in value)) {
+      return false;
+    }
+    const record = value as { order: unknown; lines: unknown };
+    if (!this.isCustomerOrder(record.order) || !Array.isArray(record.lines)) {
+      return false;
+    }
+    const order: CustomerOrder = record.order;
+    const lines: unknown[] = record.lines;
+    return lines.every((line: unknown) => this.isOrderLine(line))
+      && (lines as OrderLine[]).length > 0
+      && (lines as OrderLine[]).every((line: OrderLine) =>
+        line.orderId === order.id
+        && this.products.some((product: Product) => product.id === line.productId)
+      )
+      && this.stores.some((store: Store) => store.id === order.venueId)
+      && this.waiters.some((waiter: Waiter) => waiter.id === order.waiterId);
+  }
+
+  private isCustomerOrder(value: unknown): value is CustomerOrder {
+    if (typeof value !== 'object' || value === null) {
+      return false;
+    }
+    const order = value as Partial<CustomerOrder>;
+    return typeof order.id === 'string'
+      && typeof order.venueId === 'string'
+      && typeof order.waiterId === 'string'
+      && typeof order.location === 'string'
+      && typeof order.subtotal === 'number'
+      && typeof order.discount === 'number'
+      && typeof order.total === 'number'
+      && typeof order.pointsEarned === 'number'
+      && order.status === 'SENT_TO_TPV'
+      && typeof order.createdAt === 'string'
+      && Number.isFinite(Date.parse(order.createdAt))
+      && (order.customerId === undefined || typeof order.customerId === 'string')
+      && (order.promotionId === undefined || typeof order.promotionId === 'string')
+      && (order.rewardId === undefined || typeof order.rewardId === 'string');
+  }
+
+  private isOrderLine(value: unknown): value is OrderLine {
+    if (typeof value !== 'object' || value === null) {
+      return false;
+    }
+    const line = value as Partial<OrderLine>;
+    return typeof line.id === 'string'
+      && typeof line.orderId === 'string'
+      && typeof line.productId === 'string'
+      && typeof line.quantity === 'number'
+      && Number.isInteger(line.quantity)
+      && line.quantity > 0
+      && typeof line.unitPrice === 'number'
+      && Number.isFinite(line.unitPrice)
+      && typeof line.lineTotal === 'number'
+      && Number.isFinite(line.lineTotal);
+  }
+
+  private toManagerOrder(record: PersistedLiveOrder): ManagerOrder {
+    const order: CustomerOrder = record.order;
+    const store: Store | undefined = this.stores.find(
+      (candidate: Store) => candidate.id === order.venueId
+    );
+    const waiter: Waiter | undefined = this.waiters.find(
+      (candidate: Waiter) => candidate.id === order.waiterId
+    );
+    if (!store || !waiter) {
+      throw new Error(`El pedido persistido ${order.id} hace referencia a un local o camarero inexistente.`);
+    }
+    const customer: Customer | undefined = order.customerId
+      ? this.customers.find((candidate: Customer) => candidate.id === order.customerId)
+      : undefined;
+    return {
+      id: order.id,
+      createdAt: order.createdAt,
+      storeId: store.id,
+      storeName: store.name,
+      waiterId: waiter.id,
+      waiterName: waiter.name,
+      customerId: customer?.id ?? null,
+      customerName: customer?.fullName ?? null,
+      totalCents: order.total,
+      status: 'SENT',
+      promotionId: order.promotionId ?? null,
+      lines: record.lines.map((line: OrderLine) => ({
+        productId: line.productId,
+        quantity: line.quantity
+      }))
+    };
   }
 
   private managerOrderStatus(): ManagerOrderStatus {

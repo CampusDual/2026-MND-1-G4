@@ -89,25 +89,32 @@ export class SalesService {
 
   /** Devuelve los límites naturales del periodo seleccionado. */
   getPeriodRange(period: SalesPeriod, now: Date = new Date()): SalesPeriodRange {
-    const from: Date = new Date(now);
-    from.setHours(0, 0, 0, 0);
+    const today: MadridDate = madridDate(now);
+    let firstDay: MadridDate = today;
     if (period === 'week') {
-      const mondayOffset: number = (from.getDay() + 6) % 7;
-      from.setDate(from.getDate() - mondayOffset);
-      return { from, to: this.addDays(from, 7) };
+      const mondayOffset: number = (new Date(Date.UTC(today.year, today.month - 1, today.day))
+        .getUTCDay() + 6) % 7;
+      firstDay = shiftMadridDate(today, -mondayOffset);
+    } else if (period === 'month') {
+      firstDay = { ...today, day: 1 };
     }
-    if (period === 'month') {
-      from.setDate(1);
-      return {
-        from,
-        to: new Date(from.getFullYear(), from.getMonth() + 1, 1)
-      };
-    }
-    return { from, to: this.addDays(from, 1) };
+    const lastDay: MadridDate = period === 'month'
+      ? shiftMadridDate({ ...firstDay, day: 1 }, daysInMonth(firstDay.year, firstDay.month))
+      : shiftMadridDate(firstDay, period === 'week' ? 7 : 1);
+    return {
+      from: madridMidnight(firstDay),
+      to: madridMidnight(lastDay)
+    };
   }
 
   /** Agrega ventas y comparativas para un periodo y local concretos. */
-  getSalesStats(from: Date, to: Date, venueId: string | null): SalesStats {
+  getSalesStats(
+    orders: CustomerOrder[],
+    lines: OrderLine[],
+    from: Date,
+    to: Date,
+    venueId: string | null
+  ): SalesStats {
     if (from >= to) {
       throw new Error('El periodo de ventas debe tener una fecha de inicio anterior a la fecha final.');
     }
@@ -118,8 +125,6 @@ export class SalesService {
 
     const now: Date = new Date();
     const currentEnd: Date = to < now ? to : now;
-    const orders: CustomerOrder[] = this.dataService.getSalesOrders();
-    const lines: OrderLine[] = this.dataService.getSalesOrderLines();
     const products: Product[] = this.dataService.getProductsSnapshot();
     const currentOrders: CustomerOrder[] = this.ordersInRange(
       orders,
@@ -193,15 +198,25 @@ export class SalesService {
   }
 
   private previousRange(from: Date, to: Date): SalesPeriodRange {
-    const previousTo: Date = new Date(from);
-    const periodDays: number = Math.round((to.getTime() - from.getTime()) / DAY_MILLISECONDS);
-    const previousFrom: Date = new Date(from);
-    if (periodDays > 8) {
-      previousFrom.setMonth(previousFrom.getMonth() - 1);
+    const start: MadridDate = madridDate(from);
+    const end: MadridDate = madridDate(to);
+    if (start.day === 1 && end.day === 1
+      && (start.month !== end.month || start.year !== end.year)) {
+      const previousMonth: MadridDate = shiftMadridDate(start, -1);
+      return {
+        from: madridMidnight({ ...previousMonth, day: 1 }),
+        to: madridMidnight(start)
+      };
     } else {
-      previousFrom.setDate(previousFrom.getDate() - periodDays);
+      const periodDays: number = Math.round(
+        (Date.UTC(end.year, end.month - 1, end.day)
+          - Date.UTC(start.year, start.month - 1, start.day)) / DAY_MILLISECONDS
+      );
+      return {
+        from: madridMidnight(shiftMadridDate(start, -periodDays)),
+        to: madridMidnight(start)
+      };
     }
-    return { from: previousFrom, to: previousTo };
   }
 
   private evolution(from: Date, to: Date, orders: CustomerOrder[]): SalesEvolutionPoint[] {
@@ -211,7 +226,7 @@ export class SalesService {
         hourlySales.set(hour, 0);
       }
       orders.forEach((order: CustomerOrder) => {
-        const hour: number = new Date(order.createdAt).getHours();
+        const hour: number = madridHour(new Date(order.createdAt));
         hourlySales.set(hour, (hourlySales.get(hour) ?? 0) + order.total);
       });
       return this.withBarPercent([...hourlySales.entries()].map(([hour, value]) => ({
@@ -221,15 +236,17 @@ export class SalesService {
     }
 
     const dailySales: Map<string, number> = new Map<string, number>();
-    for (let day: Date = new Date(from); day < to; day = this.addDays(day, 1)) {
-      dailySales.set(this.dateKey(day), 0);
+    for (let day: MadridDate = madridDate(from);
+      madridCalendarDaysBetween(madridDate(from), day) < madridCalendarDaysBetween(madridDate(from), madridDate(to));
+      day = shiftMadridDate(day, 1)) {
+      dailySales.set(madridDateKey(madridMidnight(day)), 0);
     }
     orders.forEach((order: CustomerOrder) => {
-      const dayKey: string = this.dateKey(new Date(order.createdAt));
+      const dayKey: string = madridDateKey(new Date(order.createdAt));
       dailySales.set(dayKey, (dailySales.get(dayKey) ?? 0) + order.total);
     });
     return this.withBarPercent([...dailySales.entries()].map(([dayKey, value]) => {
-      const [year, month, day]: number[] = dayKey.split('-').map(Number);
+      const [, month, day]: number[] = dayKey.split('-').map(Number);
       return {
         label: `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}`,
         value
@@ -375,18 +392,98 @@ export class SalesService {
   private isOneDay(from: Date, to: Date): boolean {
     const fromUtcDay: number = Date.UTC(from.getFullYear(), from.getMonth(), from.getDate());
     const toUtcDay: number = Date.UTC(to.getFullYear(), to.getMonth(), to.getDate());
-    return (toUtcDay - fromUtcDay) / DAY_MILLISECONDS === 1;
+    return madridCalendarDaysBetween(madridDate(from), madridDate(to)) === 1;
   }
 
-  private dateKey(date: Date): string {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
-      date.getDate()
-    ).padStart(2, '0')}`;
-  }
+}
 
-  private addDays(date: Date, days: number): Date {
-    const result: Date = new Date(date);
-    result.setDate(result.getDate() + days);
-    return result;
+interface MadridDate {
+  year: number;
+  month: number;
+  day: number;
+}
+
+function madridDate(date: Date): MadridDate {
+  const parts: Intl.DateTimeFormatPart[] = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Madrid',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(date);
+  return {
+    year: Number(parts.find((part) => part.type === 'year')?.value),
+    month: Number(parts.find((part) => part.type === 'month')?.value),
+    day: Number(parts.find((part) => part.type === 'day')?.value)
+  };
+}
+
+function madridDateKey(date: Date): string {
+  const parts: MadridDate = madridDate(date);
+  return `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
+}
+
+function madridHour(date: Date): number {
+  return Number(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Madrid',
+    hour: '2-digit',
+    hourCycle: 'h23'
+  }).format(date));
+}
+
+function madridMidnight(date: MadridDate): Date {
+  const targetUtc: number = Date.UTC(date.year, date.month - 1, date.day);
+  let timestamp: number = targetUtc;
+  for (let attempt: number = 0; attempt < 3; attempt += 1) {
+    const actual: MadridDate & { hour: number; minute: number } = madridDateTime(new Date(timestamp));
+    const representedUtc: number = Date.UTC(
+      actual.year,
+      actual.month - 1,
+      actual.day,
+      actual.hour,
+      actual.minute
+    );
+    const difference: number = representedUtc - targetUtc;
+    if (difference === 0) {
+      break;
+    }
+    timestamp -= difference;
   }
+  return new Date(timestamp);
+}
+
+function madridDateTime(date: Date): MadridDate & { hour: number; minute: number } {
+  const parts: Intl.DateTimeFormatPart[] = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Madrid',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(date);
+  return {
+    year: Number(parts.find((part) => part.type === 'year')?.value),
+    month: Number(parts.find((part) => part.type === 'month')?.value),
+    day: Number(parts.find((part) => part.type === 'day')?.value),
+    hour: Number(parts.find((part) => part.type === 'hour')?.value),
+    minute: Number(parts.find((part) => part.type === 'minute')?.value)
+  };
+}
+
+function shiftMadridDate(date: MadridDate, days: number): MadridDate {
+  const shifted: Date = new Date(Date.UTC(date.year, date.month - 1, date.day + days));
+  return {
+    year: shifted.getUTCFullYear(),
+    month: shifted.getUTCMonth() + 1,
+    day: shifted.getUTCDate()
+  };
+}
+
+function daysInMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+function madridCalendarDaysBetween(from: MadridDate, to: MadridDate): number {
+  return (Date.UTC(to.year, to.month - 1, to.day)
+    - Date.UTC(from.year, from.month - 1, from.day)) / DAY_MILLISECONDS;
 }
