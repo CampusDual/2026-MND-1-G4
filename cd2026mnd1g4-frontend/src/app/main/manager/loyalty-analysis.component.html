@@ -52,36 +52,40 @@
     }
   </section>
 
-  <section class="loyalty-card loyalty-identification-card">
-    <header class="loyalty-card-heading">
-      <div>
-        <h3>Pedidos identificados vs. no identificados</h3>
-        <p>{{ stats().seriesTitle }}</p>
-      </div>
-      <div class="loyalty-ticket-average">
-        <span>Ticket identificado</span>
-        <strong>{{ formatCurrency(stats().identifiedTicketCents) }}</strong>
-        <span>Sin identificar</span>
-        <strong>{{ formatCurrency(stats().unidentifiedTicketCents) }}</strong>
-      </div>
-    </header>
-    <div class="loyalty-chart-legend">
-      <span><i class="loyalty-legend-identified"></i> Identificados</span>
-      <span><i class="loyalty-legend-unidentified"></i> No identificados</span>
-    </div>
-    <div class="loyalty-series" role="img" aria-label="Pedidos identificados y no identificados del periodo">
-      @for (point of barrasVisibles; track point.label) {
-        <div class="loyalty-series-column"
-          [title]="point.label + ': ' + point.identified + ' identificados, ' + point.unidentified + ' no identificados'">
-          <div class="loyalty-series-track">
-            <span class="loyalty-series-identified" [style.height.%]="point.identifiedPercent"></span>
-            <span class="loyalty-series-unidentified" [style.height.%]="point.unidentifiedPercent"></span>
-          </div>
-          <span class="loyalty-series-label">{{ point.label }}</span>
+  @if (selectedPeriod() === 'month') {
+    <app-monthly-analysis-chart [data]="stats().monthlyChart"></app-monthly-analysis-chart>
+  } @else {
+    <section class="loyalty-card loyalty-identification-card">
+      <header class="loyalty-card-heading">
+        <div>
+          <h3>Pedidos identificados vs. no identificados</h3>
+          <p>{{ stats().seriesTitle }}</p>
         </div>
-      }
-    </div>
-  </section>
+        <div class="loyalty-ticket-average">
+          <span>Ticket identificado</span>
+          <strong>{{ formatCurrency(stats().identifiedTicketCents) }}</strong>
+          <span>Sin identificar</span>
+          <strong>{{ formatCurrency(stats().unidentifiedTicketCents) }}</strong>
+        </div>
+      </header>
+      <div class="loyalty-chart-legend">
+        <span><i class="loyalty-legend-identified"></i> Identificados</span>
+        <span><i class="loyalty-legend-unidentified"></i> No identificados</span>
+      </div>
+      <div class="loyalty-series" role="img" aria-label="Pedidos identificados y no identificados del periodo">
+        @for (point of barrasVisibles; track point.label) {
+          <div class="loyalty-series-column"
+            [title]="point.label + ': ' + point.identified + ' identificados, ' + point.unidentified + ' no identificados'">
+            <div class="loyalty-series-track">
+              <span class="loyalty-series-identified" [style.height.%]="point.identifiedPercent"></span>
+              <span class="loyalty-series-unidentified" [style.height.%]="point.unidentifiedPercent"></span>
+            </div>
+            <span class="loyalty-series-label">{{ point.label }}</span>
+          </div>
+        }
+      </div>
+    </section>
+  }
 
   <div class="loyalty-bottom-grid">
     <section class="loyalty-card loyalty-promotion-card">
@@ -186,7 +190,8 @@
           </thead>
           <tbody>
             @for (venue of stats().passport.venues; track venue.id) {
-              <tr [class.loyalty-passport-selected]="selectedVenueId() === venue.id">
+              <tr [class.loyalty-passport-selected]="selectedVenueId() !== null
+                && selectedVenueId() === venue.id">
                 <th scope="row">{{ venue.name }}</th>
                 <td>{{ formatNumber(venue.redemptions) }}</td>
                 <td>{{ formatNumber(venue.localCustomerRedemptions) }}</td>

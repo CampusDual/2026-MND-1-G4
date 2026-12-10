@@ -1,0 +1,22 @@
+<section class="monthly-chart-card" [attr.aria-label]="data.title">
+  <header class="monthly-chart-heading">
+    <div>
+      <h3>{{ data.title }}</h3>
+      <p>Por mes · últimos 6 meses</p>
+    </div>
+    <span class="monthly-current-note">Mes actual en curso</span>
+  </header>
+
+  <div class="monthly-chart-legend">
+    @for (bar of barLegend; track bar.label) {
+      <span><i class="monthly-legend-bar" [style.background]="bar.color"></i>{{ bar.label }}</span>
+    }
+    <span><i class="monthly-legend-line"></i>{{ data.lineLabel }}</span>
+  </div>
+
+  <div class="monthly-chart-container" role="img"
+    [attr.aria-label]="data.title + ', últimos seis meses'">
+    <canvas baseChart [type]="'bar'" [data]="chartData" [options]="chartOptions"
+      [plugins]="plugins"></canvas>
+  </div>
+</section>

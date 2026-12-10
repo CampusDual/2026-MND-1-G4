@@ -10,6 +10,9 @@ import {
   Venue
 } from '../waiter/models/waiter.models';
 import { SalesPeriod, SalesService } from './sales.service';
+import { MonthlyChartData } from './monthly-chart.models';
+import { buildMonthlyChart, lastSixMonthBuckets, monthKey } from './monthly-chart.util';
+import { previousComparableRange } from './analysis-period.util';
 
 export interface LoyaltyKpiDefinition {
   id: 'identified' | 'activeCustomers' | 'newCustomers' | 'points';
@@ -74,6 +77,7 @@ export interface LoyaltyStats {
   unidentifiedTicketCents: number;
   seriesTitle: string;
   series: LoyaltySeriesPoint[];
+  monthlyChart: MonthlyChartData;
   promotions: PromotionPerformance[];
   rewards: RewardPerformance[];
   passport: PassportStats;
@@ -158,7 +162,7 @@ export class LoyaltyAnalysisService {
     }
 
     const currentRange: DateRange = { from, to: to < now ? to : now };
-    const previousRange: DateRange = this.previousRange(from, now, period);
+    const previousRange: DateRange = previousComparableRange(from, currentRange.to, period);
     const currentTotals: Totals = this.totals(
       orders, movements, customers, currentRange, venueId
     );
@@ -196,6 +200,7 @@ export class LoyaltyAnalysisService {
       unidentifiedTicketCents: this.averageTicket(currentTotals.unidentifiedOrders),
       seriesTitle: period === 'today' ? 'Por hora · hoy' : 'Por día',
       series: this.series(currentTotals.orders, from, period),
+      monthlyChart: this.monthlyLoyaltyChart(orders, venueId, now),
       promotions: this.promotionPerformance(
         currentTotals.orders, lines, promotions, rewards, products
       ),
@@ -209,6 +214,48 @@ export class LoyaltyAnalysisService {
         venueId
       )
     };
+  }
+
+  private monthlyLoyaltyChart(
+    orders: CustomerOrder[],
+    venueId: string | null,
+    now: Date
+  ): MonthlyChartData {
+    const monthlyTotals: Map<string, { identified: number; unidentified: number }> = new Map();
+    for (const order of orders) {
+      const createdAt: Date = new Date(order.createdAt);
+      if (order.status !== 'SENT_TO_TPV' || createdAt > now
+        || (venueId !== null && order.venueId !== venueId)) {
+        continue;
+      }
+      const key: string = monthKey(createdAt);
+      const totals = monthlyTotals.get(key) ?? { identified: 0, unidentified: 0 };
+      if (order.customerId) {
+        totals.identified += 1;
+      } else {
+        totals.unidentified += 1;
+      }
+      monthlyTotals.set(key, totals);
+    }
+    const values: Map<string, { bars: number[]; lineValue: number }> = new Map();
+    for (const [key, totals] of monthlyTotals) {
+      const total: number = totals.identified + totals.unidentified;
+      values.set(key, {
+        bars: [totals.identified, totals.unidentified],
+        lineValue: total === 0 ? 0 : totals.identified / total * 100
+      });
+    }
+    return buildMonthlyChart(
+      'Pedidos identificados vs. no identificados',
+      'Pedidos',
+      'count',
+      '% de pedidos identificados',
+      'percent',
+      lastSixMonthBuckets(now),
+      values,
+      ['Identificados', 'No identificados'],
+      ['#8b6246', '#d8c8b8']
+    );
   }
 
   private totals(
@@ -535,48 +582,6 @@ export class LoyaltyAnalysisService {
       return value === 0 ? 0 : 100;
     }
     return ((value - previousValue) / previousValue) * 100;
-  }
-
-  private previousRange(from: Date, now: Date, period: SalesPeriod): DateRange {
-    const currentStart: MadridDate = this.madridDate(from);
-    const days: number = period === 'today' ? 1 : period === 'week' ? 7 : 0;
-    if (period === 'month') {
-      const previousMonth: Date = new Date(Date.UTC(
-        currentStart.year, currentStart.month - 2, 1
-      ));
-      const previousYear: number = previousMonth.getUTCFullYear();
-      const previousMonthNumber: number = previousMonth.getUTCMonth() + 1;
-      const previousMonthEndDay: number = Math.min(
-        this.madridDate(now).day,
-        this.daysInMonth(previousYear, previousMonthNumber)
-      );
-      const previousEnd: Date = this.madridMidnight({
-        year: previousYear,
-        month: previousMonthNumber,
-        day: previousMonthEndDay
-      });
-      const currentDayStart: Date = this.madridMidnight(this.madridDate(now));
-      previousEnd.setTime(previousEnd.getTime() + now.getTime() - currentDayStart.getTime());
-      return {
-        from: this.madridMidnight({
-          year: previousYear,
-          month: previousMonthNumber,
-          day: 1
-        }),
-        to: previousEnd
-      };
-    }
-    const previousStart: Date = new Date(Date.UTC(
-      currentStart.year, currentStart.month - 1, currentStart.day - days
-    ));
-    return {
-      from: this.madridMidnight({
-        year: previousStart.getUTCFullYear(),
-        month: previousStart.getUTCMonth() + 1,
-        day: previousStart.getUTCDate()
-      }),
-      to: new Date(now.getTime() - days * 24 * 60 * 60 * 1000)
-    };
   }
 
   private madridDate(date: Date): MadridDate {

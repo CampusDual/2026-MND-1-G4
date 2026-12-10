@@ -1,6 +1,9 @@
 import { Injectable } from '@angular/core';
 import { CustomerOrder, OrderLine, Product, Venue } from '../waiter/models/waiter.models';
 import { WaiterDataService } from '../waiter/waiter-data.service';
+import { MonthlyChartData } from './monthly-chart.models';
+import { buildMonthlyChart, lastSixMonthBuckets, monthKey } from './monthly-chart.util';
+import { previousComparableRange } from './analysis-period.util';
 
 export type SalesPeriod = 'today' | 'week' | 'month';
 export type SalesCalculation = keyof PeriodTotals;
@@ -48,6 +51,7 @@ export interface SalesStats {
   kpis: SalesKpiValue[];
   evolutionTitle: string;
   evolution: SalesEvolutionPoint[];
+  monthlyChart: MonthlyChartData;
   topProducts: SalesBreakdownItem[];
   salesByVenue: SalesBreakdownItem[];
   salesByCategory: SalesBreakdownItem[];
@@ -115,7 +119,8 @@ export class SalesService {
     from: Date,
     to: Date,
     venueId: string | null,
-    now: Date = new Date()
+    now: Date = new Date(),
+    period: SalesPeriod = 'today'
   ): SalesStats {
     if (from >= to) {
       throw new Error('El periodo de ventas debe tener una fecha de inicio anterior a la fecha final.');
@@ -133,7 +138,7 @@ export class SalesService {
       currentEnd,
       venueId
     );
-    const previousRange: SalesPeriodRange = this.previousRange(from, to);
+    const previousRange: SalesPeriodRange = previousComparableRange(from, currentEnd, period);
     const previousOrders: CustomerOrder[] = this.ordersInRange(
       orders,
       previousRange.from,
@@ -160,10 +165,49 @@ export class SalesService {
       }),
       evolutionTitle: this.evolutionTitle(from, to),
       evolution: this.evolution(from, to, currentOrders),
+      monthlyChart: this.monthlySalesChart(orders, venueId, now),
       topProducts: this.topProducts(currentOrders, lines, products, currentTotals.salesCents),
       salesByVenue: this.salesByVenue(currentOrders, venues, currentTotals.salesCents),
       salesByCategory: this.salesByCategory(currentOrders, lines, products, currentTotals.salesCents)
     };
+  }
+
+  private monthlySalesChart(
+    orders: CustomerOrder[],
+    venueId: string | null,
+    now: Date
+  ): MonthlyChartData {
+    const monthlyTotals: Map<string, { sales: number; orders: number }> = new Map();
+    for (const order of orders) {
+      const createdAt: Date = new Date(order.createdAt);
+      if (order.status !== 'SENT_TO_TPV' || createdAt > now
+        || (venueId !== null && order.venueId !== venueId)) {
+        continue;
+      }
+      const key: string = monthKey(createdAt);
+      const totals = monthlyTotals.get(key) ?? { sales: 0, orders: 0 };
+      totals.sales += order.total;
+      totals.orders += 1;
+      monthlyTotals.set(key, totals);
+    }
+    const values: Map<string, { bars: number[]; lineValue: number }> = new Map();
+    for (const [key, totals] of monthlyTotals) {
+      values.set(key, {
+        bars: [totals.sales],
+        lineValue: totals.orders === 0 ? 0 : Math.round(totals.sales / totals.orders)
+      });
+    }
+    return buildMonthlyChart(
+      'Evolución de ventas',
+      'Ventas',
+      'currency',
+      'Ticket medio',
+      'currency',
+      lastSixMonthBuckets(now),
+      values,
+      ['Ventas'],
+      ['#8b6246']
+    );
   }
 
   private ordersInRange(
@@ -196,28 +240,6 @@ export class SalesService {
       averageTicketCents: orders.length === 0 ? 0 : Math.round(salesCents / orders.length),
       unitsSold
     };
-  }
-
-  private previousRange(from: Date, to: Date): SalesPeriodRange {
-    const start: MadridDate = madridDate(from);
-    const end: MadridDate = madridDate(to);
-    if (start.day === 1 && end.day === 1
-      && (start.month !== end.month || start.year !== end.year)) {
-      const previousMonth: MadridDate = shiftMadridDate(start, -1);
-      return {
-        from: madridMidnight({ ...previousMonth, day: 1 }),
-        to: madridMidnight(start)
-      };
-    } else {
-      const periodDays: number = Math.round(
-        (Date.UTC(end.year, end.month - 1, end.day)
-          - Date.UTC(start.year, start.month - 1, start.day)) / DAY_MILLISECONDS
-      );
-      return {
-        from: madridMidnight(shiftMadridDate(start, -periodDays)),
-        to: madridMidnight(start)
-      };
-    }
   }
 
   private evolution(

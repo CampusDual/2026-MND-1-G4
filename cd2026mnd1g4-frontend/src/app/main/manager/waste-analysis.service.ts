@@ -7,7 +7,10 @@ import {
   Venue
 } from '../waiter/models/waiter.models';
 import { madridDayStart } from './chart-point.util';
-import { SalesPeriod, SalesPeriodRange } from './sales.service';
+import { MonthlyChartData } from './monthly-chart.models';
+import { buildMonthlyChart, lastSixMonthBuckets } from './monthly-chart.util';
+import { SalesPeriod } from './sales.service';
+import { previousComparableRange } from './analysis-period.util';
 
 export interface WasteKpi {
   id: 'utilization' | 'waste' | 'rescued' | 'foodSaved';
@@ -54,6 +57,7 @@ export interface WasteStats {
   products: WasteProductRow[];
   seriesTitle: string;
   series: WasteSeriesPoint[];
+  monthlyChart: MonthlyChartData;
   suggestedDay: string;
   suggestedVenue: string;
   suggestions: WasteSuggestedProduct[];
@@ -150,7 +154,7 @@ export class WasteAnalysisService {
 
     const currentRange: DateRange = { from, to: to < now ? to : now };
     const diagnosisRange: DateRange = this.lastFourWeeksRange(now);
-    const previousRange: DateRange = this.previousRange(from, to);
+    const previousRange: DateRange = previousComparableRange(from, currentRange.to, period);
     const venueIds: Set<string> = new Set(venues.map((venue: Venue) => venue.id));
     const currentDays: ProductDay[] = this.aggregateDays(
       orders, lines, confirmations, pastryProducts, venueIds, currentRange, venueId
@@ -185,6 +189,9 @@ export class WasteAnalysisService {
       ),
       seriesTitle: period === 'today' ? 'Por producto · hoy' : 'Por día',
       series: this.series(currentDays, pastryProducts, period, { from, to }),
+      monthlyChart: this.monthlyWasteChart(
+        orders, lines, confirmations, pastryProducts, venueIds, venueId, now
+      ),
       suggestedDay: this.tomorrowLabel(now),
       suggestedVenue: venueId === null
         ? 'Todos los locales'
@@ -192,6 +199,58 @@ export class WasteAnalysisService {
           ?? 'Local seleccionado',
       suggestions: this.suggestions(orders, lines, pastryProducts, venues, venueId, now)
     };
+  }
+
+  private monthlyWasteChart(
+    orders: CustomerOrder[],
+    lines: OrderLine[],
+    confirmations: BakeryStockConfirmation[],
+    products: Product[],
+    venueIds: Set<string>,
+    venueId: string | null,
+    now: Date
+  ): MonthlyChartData {
+    const values: Map<string, { bars: number[]; lineValue: number }> = new Map();
+    for (const bucket of lastSixMonthBuckets(now)) {
+      const monthEnd: Date = new Date(
+        bucket.startAt.getFullYear(),
+        bucket.startAt.getMonth() + 1,
+        1
+      );
+      const to: Date = monthEnd > now ? new Date(now.getTime() + 1) : monthEnd;
+      const range: DateRange = { from: bucket.startAt, to };
+      const productDays: ProductDay[] = this.aggregateDays(
+        orders, lines, confirmations, products, venueIds, range, venueId
+      );
+      const wasteCostCents: number = productDays.reduce(
+        (sum: number, day: ProductDay) => sum + day.wasteCostCents,
+        0
+      );
+      const salesCents: number = orders.reduce((sum: number, order: CustomerOrder) => {
+        const createdAt: Date = new Date(order.createdAt);
+        return order.status === 'SENT_TO_TPV'
+          && createdAt >= range.from
+          && createdAt < range.to
+          && (venueId === null || order.venueId === venueId)
+          ? sum + order.total
+          : sum;
+      }, 0);
+      values.set(bucket.key, {
+        bars: [wasteCostCents],
+        lineValue: salesCents === 0 ? 0 : wasteCostCents / salesCents * 100
+      });
+    }
+    return buildMonthlyChart(
+      'Evolución de merma',
+      'Merma',
+      'currency',
+      '% merma sobre ventas',
+      'percent',
+      lastSixMonthBuckets(now),
+      values,
+      ['Merma'],
+      ['#b47a4e']
+    );
   }
 
   private aggregateDays(
@@ -577,14 +636,6 @@ export class WasteAnalysisService {
         quantity: Math.ceil((sold / 4) * 1.1)
       };
     });
-  }
-
-  private previousRange(from: Date, to: Date): SalesPeriodRange {
-    const duration: number = to.getTime() - from.getTime();
-    return {
-      from: new Date(from.getTime() - duration),
-      to: new Date(from)
-    };
   }
 
   private periodDayCount(range: DateRange): number {

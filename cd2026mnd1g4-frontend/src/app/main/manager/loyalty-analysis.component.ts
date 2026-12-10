@@ -3,6 +3,7 @@ import { Component, DestroyRef, Signal, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
 import { visibleChartPoints } from './chart-point.util';
+import { MonthlyAnalysisChartComponent } from './monthly-analysis-chart.component';
 import { InfoPopoverComponent } from './info-popover.component';
 import { PromotionService } from './promotion.service';
 import { SalesPeriod, SalesService } from './sales.service';
@@ -21,7 +22,7 @@ import { WaiterDataService } from '../waiter/waiter-data.service';
 @Component({
   selector: 'app-loyalty-analysis',
   standalone: true,
-  imports: [CommonModule, InfoPopoverComponent],
+  imports: [CommonModule, InfoPopoverComponent, MonthlyAnalysisChartComponent],
   templateUrl: './loyalty-analysis.component.html',
   styleUrl: './loyalty-analysis.component.scss'
 })

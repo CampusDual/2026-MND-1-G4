@@ -81,27 +81,40 @@
             <span><i class="manager-legend-current"></i> Hoy</span>
             <span><i class="manager-legend-projection"></i> Día normal</span>
           </div>
-          <div class="manager-sales-chart">
-            <svg viewBox="0 0 100 50" preserveAspectRatio="none" role="img"
-              aria-label="Ventas acumuladas de hoy comparadas con la media de los últimos cuatro días iguales">
-              <line x1="0" y1="5" x2="100" y2="5" class="manager-sales-chart-grid"></line>
-              <line x1="0" y1="25" x2="100" y2="25" class="manager-sales-chart-grid"></line>
-              <line x1="0" y1="45" x2="100" y2="45" class="manager-sales-chart-grid"></line>
-              <polyline
-                class="manager-sales-chart-typical"
-                [attr.points]="forecastLinePoints(visibleForecastPoints, 'typicalSalesCents')"
-              ></polyline>
-              <polyline
-                class="manager-sales-chart-current"
-                [attr.points]="forecastLinePoints(visibleForecastPoints, 'currentSalesCents')"
-              ></polyline>
-            </svg>
-            <div class="manager-sales-chart-labels">
-              <span>{{ visibleForecastPoints.length ? forecastHourLabel(visibleForecastPoints[0].hour) : '' }}</span>
-              <span>Hoy frente a un día normal</span>
-              <span>{{ visibleForecastPoints.length ? forecastHourLabel(visibleForecastPoints[visibleForecastPoints.length - 1].hour) : '' }}</span>
+          <label>
+            Periodo
+            <select [value]="summaryPeriod" (change)="selectSummaryPeriod($event)"
+              aria-label="Periodo del resumen">
+              @for (period of summaryPeriods; track period.id) {
+                <option [value]="period.id">{{ period.label }}</option>
+              }
+            </select>
+          </label>
+          @if (summaryPeriod === 'month') {
+            <app-monthly-analysis-chart [data]="summaryMonthlyChart"></app-monthly-analysis-chart>
+          } @else {
+            <div class="manager-sales-chart">
+              <svg viewBox="0 0 100 50" preserveAspectRatio="none" role="img"
+                aria-label="Ventas acumuladas de hoy comparadas con la media de los últimos cuatro días iguales">
+                <line x1="0" y1="5" x2="100" y2="5" class="manager-sales-chart-grid"></line>
+                <line x1="0" y1="25" x2="100" y2="25" class="manager-sales-chart-grid"></line>
+                <line x1="0" y1="45" x2="100" y2="45" class="manager-sales-chart-grid"></line>
+                <polyline
+                  class="manager-sales-chart-typical"
+                  [attr.points]="forecastLinePoints(visibleForecastPoints, 'typicalSalesCents')"
+                ></polyline>
+                <polyline
+                  class="manager-sales-chart-current"
+                  [attr.points]="forecastLinePoints(visibleForecastPoints, 'currentSalesCents')"
+                ></polyline>
+              </svg>
+              <div class="manager-sales-chart-labels">
+                <span>{{ visibleForecastPoints.length ? forecastHourLabel(visibleForecastPoints[0].hour) : '' }}</span>
+                <span>Hoy frente a un día normal</span>
+                <span>{{ visibleForecastPoints.length ? forecastHourLabel(visibleForecastPoints[visibleForecastPoints.length - 1].hour) : '' }}</span>
+              </div>
             </div>
-          </div>
+          }
           @if (selectedVenueId === null) {
             <div class="manager-venue-forecast-list">
               @for (venue of snapshot.forecast.byVenue; track venue.storeId) {
@@ -279,6 +292,14 @@
             </div>
           </form>
         </div>
+      </section>
+    } @else if (isPurchasesAnalysis) {
+      <section class="manager-purchases-analysis">
+        <header>
+          <p class="manager-eyebrow">GERENCIA · ANÁLISIS</p>
+          <h2>Compras</h2>
+        </header>
+        <app-monthly-analysis-chart [data]="purchasesMonthlyChart"></app-monthly-analysis-chart>
       </section>
     } @else {
       <section class="manager-promotion-content manager-promotion-coming-soon">

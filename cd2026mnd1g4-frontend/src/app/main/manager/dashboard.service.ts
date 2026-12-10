@@ -13,8 +13,10 @@ import {
   VenueMetricValue
 } from './manager.models';
 import { DemoCustomer } from '../waiter/demo-data/demo-data.models';
-import { Product, Store } from '../waiter/models/waiter.models';
+import { CustomerOrder, OrderLine, Product, Store } from '../waiter/models/waiter.models';
 import { WaiterDataService } from '../waiter/waiter-data.service';
+import { MonthlyChartData } from './monthly-chart.models';
+import { buildMonthlyChart, lastSixMonthBuckets, monthKey } from './monthly-chart.util';
 
 interface MetricTotals {
   sales: number;
@@ -71,6 +73,72 @@ export class DashboardService {
       bakery: this.getBakeryForecast(relevantStores, now),
       customers: this.getCustomerSummary(relevantStores, orders, todayOrders, now)
     };
+  }
+
+  getMonthlySummaryChart(storeId: string | null, now: Date = new Date()): MonthlyChartData {
+    const orders: CustomerOrder[] = this.dataService.getSalesOrders();
+    const lines: OrderLine[] = this.dataService.getSalesOrderLines();
+    const products: Product[] = this.dataService.getProductsSnapshot();
+    const productsById: Map<string, Product> = new Map(
+      products.map((product: Product) => [product.id, product])
+    );
+    const ordersById: Map<string, CustomerOrder> = new Map();
+    const monthly = new Map<string, { sales: number; orders: number; costs: number }>();
+    let hasCostData: boolean = false;
+
+    for (const order of orders) {
+      const createdAt: Date = new Date(order.createdAt);
+      if (createdAt > now || (storeId !== null && order.venueId !== storeId)) {
+        continue;
+      }
+      const key: string = monthKey(createdAt);
+      const totals = monthly.get(key) ?? { sales: 0, orders: 0, costs: 0 };
+      totals.sales += order.total;
+      totals.orders += 1;
+      monthly.set(key, totals);
+      ordersById.set(order.id, order);
+    }
+
+    for (const line of lines) {
+      const order: CustomerOrder | undefined = ordersById.get(line.orderId);
+      const product: Product | undefined = productsById.get(line.productId);
+      if (!order || !product) {
+        continue;
+      }
+      const key: string = monthKey(new Date(order.createdAt));
+      const totals = monthly.get(key);
+      if (totals) {
+        const unitCostCents: number = product.costCents > 0
+          ? product.costCents
+          : Math.round(product.costPrice * 100);
+        if (unitCostCents > 0) {
+          hasCostData = true;
+          totals.costs += unitCostCents * line.quantity;
+        }
+      }
+    }
+
+    const values: Map<string, { bars: number[]; lineValue: number }> = new Map();
+    for (const bucket of lastSixMonthBuckets(now)) {
+      const totals = monthly.get(bucket.key) ?? { sales: 0, orders: 0, costs: 0 };
+      values.set(bucket.key, {
+        bars: [totals.sales],
+        lineValue: hasCostData
+          ? totals.sales === 0 ? 0 : Math.max(0, (totals.sales - totals.costs) / totals.sales * 100)
+          : totals.orders === 0 ? 0 : Math.round(totals.sales / totals.orders)
+      });
+    }
+    return buildMonthlyChart(
+      'Evolución de ventas',
+      'Ventas',
+      'currency',
+      hasCostData ? 'Margen' : 'Ticket medio',
+      hasCostData ? 'percent' : 'currency',
+      lastSixMonthBuckets(now),
+      values,
+      ['Ventas'],
+      ['#8b6246']
+    );
   }
 
   private buildMetrics(

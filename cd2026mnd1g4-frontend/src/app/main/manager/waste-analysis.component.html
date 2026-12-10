@@ -64,32 +64,36 @@
     }
   </section>
 
-  <section class="waste-card waste-evolution">
-    <header class="waste-card-heading">
-      <div>
-        <h3>Evolución de vitrina</h3>
-        <p>{{ stats().seriesTitle }}</p>
-      </div>
-      <div class="waste-chart-legend">
-        <span><i class="waste-legend-sold"></i> Vendido</span>
-        <span><i class="waste-legend-rescued"></i> Rescatado</span>
-        <span><i class="waste-legend-waste"></i> Merma</span>
-      </div>
-    </header>
-    <div class="waste-series" role="img" aria-label="Unidades vendidas, rescatadas y merma en el periodo">
-      @for (point of visibleSeries; track point.label) {
-        <div class="waste-series-column"
-          [title]="point.label + ': ' + (point.sold + point.rescued) + ' vendidas, ' + point.rescued + ' rescatadas, ' + point.waste + ' de merma'">
-          <div class="waste-series-track">
-            <span class="waste-series-sold" [style.height.%]="point.soldPercent"></span>
-            <span class="waste-series-rescued" [style.height.%]="point.rescuedPercent"></span>
-            <span class="waste-series-waste" [style.height.%]="point.wastePercent"></span>
-          </div>
-          <span class="waste-series-label">{{ point.label }}</span>
+  @if (selectedPeriod() === 'month') {
+    <app-monthly-analysis-chart [data]="stats().monthlyChart"></app-monthly-analysis-chart>
+  } @else {
+    <section class="waste-card waste-evolution">
+      <header class="waste-card-heading">
+        <div>
+          <h3>Evolución de vitrina</h3>
+          <p>{{ stats().seriesTitle }}</p>
         </div>
-      }
-    </div>
-  </section>
+        <div class="waste-chart-legend">
+          <span><i class="waste-legend-sold"></i> Vendido</span>
+          <span><i class="waste-legend-rescued"></i> Rescatado</span>
+          <span><i class="waste-legend-waste"></i> Merma</span>
+        </div>
+      </header>
+      <div class="waste-series" role="img" aria-label="Unidades vendidas, rescatadas y merma en el periodo">
+        @for (point of visibleSeries; track point.label) {
+          <div class="waste-series-column"
+            [title]="point.label + ': ' + (point.sold + point.rescued) + ' vendidas, ' + point.rescued + ' rescatadas, ' + point.waste + ' de merma'">
+            <div class="waste-series-track">
+              <span class="waste-series-sold" [style.height.%]="point.soldPercent"></span>
+              <span class="waste-series-rescued" [style.height.%]="point.rescuedPercent"></span>
+              <span class="waste-series-waste" [style.height.%]="point.wastePercent"></span>
+            </div>
+            <span class="waste-series-label">{{ point.label }}</span>
+          </div>
+        }
+      </div>
+    </section>
+  }
 
   <div class="waste-bottom-grid">
     <section class="waste-card waste-products-card">

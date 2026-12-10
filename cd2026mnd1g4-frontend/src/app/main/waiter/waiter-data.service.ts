@@ -54,6 +54,8 @@ interface PersistedLiveOrder {
   customer?: Customer;
 }
 
+const MONTHLY_IDENTIFICATION_RATES: number[] = [38, 41, 40, 44, 47, 46];
+
 /** Proporciona datos y operaciones simuladas sustituibles por el servicio HTTP real. */
 @Injectable({ providedIn: 'root' })
 export class WaiterDataService {
@@ -272,10 +274,10 @@ export class WaiterDataService {
     }));
   }
 
-  /** Genera un historial determinista de pedidos a proveedores para los últimos 90 días. */
+  /** Genera un historial determinista de pedidos a proveedores para los últimos 180 días. */
   getDemoSupplierOrders(): DemoSupplierOrder[] {
     const history: DemoSupplierOrder[] = [];
-    for (let dayOffset: number = 89; dayOffset >= 0; dayOffset -= 1) {
+    for (let dayOffset: number = 179; dayOffset >= 0; dayOffset -= 1) {
       if (dayOffset % 3 !== 0) {
         continue;
       }
@@ -1025,7 +1027,7 @@ export class WaiterDataService {
       this.customers.map((customer: Customer) => [customer.id, customer.points])
     );
 
-    for (let dayOffset: number = 89; dayOffset >= 0; dayOffset -= 1) {
+    for (let dayOffset: number = 179; dayOffset >= 0; dayOffset -= 1) {
       for (let venueIndex: number = 0; venueIndex < this.stores.length; venueIndex += 1) {
         const store: Store = this.stores[venueIndex];
         const orderCount: number = venueIndex === 0 ? 70 : 65;
@@ -1074,9 +1076,13 @@ export class WaiterDataService {
           const rewardDiscount: number = reward
             ? this.products.find((product: Product) => product.id === reward.productId)?.unitPriceCents ?? 0
             : 0;
-          const identified: boolean = isRewardOrder || (venueIndex === 0
-            ? (orderIndex + dayOffset) % 2 === 0
-            : (orderIndex * 3 + dayOffset) % 20 < 7);
+          const monthOffset: number = (now.getFullYear() - createdAt.getFullYear()) * 12
+            + now.getMonth() - createdAt.getMonth();
+          const identificationRate: number = monthOffset >= 0 && monthOffset < 6
+            ? MONTHLY_IDENTIFICATION_RATES[5 - monthOffset]
+            : venueIndex === 0 ? 50 : 35;
+          const identified: boolean = isRewardOrder
+            || (seed % 100 < identificationRate);
           const customerPool: Customer[] = this.customers.filter((candidate: Customer) =>
             this.customerVenues.get(candidate.id)?.includes(store.id)
           );
@@ -1221,7 +1227,7 @@ export class WaiterDataService {
     }
 
     const history: BakeryStockConfirmation[] = [];
-    for (let dayOffset: number = 89; dayOffset >= 0; dayOffset -= 1) {
+    for (let dayOffset: number = 179; dayOffset >= 0; dayOffset -= 1) {
       const date: Date = new Date(today);
       date.setDate(today.getDate() - dayOffset);
       const dayKey: string = this.localDateKey(date);

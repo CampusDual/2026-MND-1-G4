@@ -6,6 +6,7 @@
 @use './app/shared/styles/waiter-location-accounts';
 @use './app/main/manager/manager-page.component';
 @use './app/main/manager/sales-panel.component';
+@use './app/shared/styles/manager-analysis-layout';
 
 .manager-topbar-sales .manager-topbar-title {
   display: none;

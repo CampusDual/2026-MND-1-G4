@@ -5,6 +5,7 @@ import { interval } from 'rxjs';
 import { Venue } from '../waiter/models/waiter.models';
 import { WaiterDataService } from '../waiter/waiter-data.service';
 import { visibleChartPoints } from './chart-point.util';
+import { MonthlyAnalysisChartComponent } from './monthly-analysis-chart.component';
 import { InfoPopoverComponent } from './info-popover.component';
 import { SalesPeriod, SalesService } from './sales.service';
 import { SelectedVenueService } from './selected-venue.service';
@@ -14,7 +15,7 @@ import { WasteKpi, WasteStats, WasteAnalysisService } from './waste-analysis.ser
 @Component({
   selector: 'app-waste-analysis',
   standalone: true,
-  imports: [CommonModule, InfoPopoverComponent],
+  imports: [CommonModule, InfoPopoverComponent, MonthlyAnalysisChartComponent],
   templateUrl: './waste-analysis.component.html',
   styleUrl: './waste-analysis.component.scss'
 })

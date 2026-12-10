@@ -26,6 +26,10 @@ import {
 } from '../waiter/models/waiter.models';
 import { PromotionService } from './promotion.service';
 import { visibleChartPoints } from './chart-point.util';
+import { MonthlyChartData } from './monthly-chart.models';
+import { MonthlyAnalysisChartComponent } from './monthly-analysis-chart.component';
+import { PurchasesAnalysisService } from './purchases-analysis.service';
+import { SalesPeriod } from './sales.service';
 
 interface PromotionForm {
   name: string;
@@ -53,7 +57,7 @@ interface PromotionTemplate {
 @Component({
   selector: 'app-manager-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, MonthlyAnalysisChartComponent],
   templateUrl: './manager-page.component.html'
 })
 export class ManagerPageComponent implements OnInit {
@@ -62,6 +66,12 @@ export class ManagerPageComponent implements OnInit {
   screenTitle: string = 'Inicio';
   isHome: boolean = true;
   isPromotions: boolean = false;
+  isPurchasesAnalysis: boolean = false;
+  summaryPeriod: SalesPeriod = 'today';
+  readonly summaryPeriods: { id: 'today' | 'month'; label: string }[] = [
+    { id: 'today', label: 'Hoy' },
+    { id: 'month', label: 'Mes' }
+  ];
   activePromotionTab: string = '/main/manager/promociones/activas';
   readonly promotionTabs: { label: string; route: string }[] = [
     { label: 'Activas', route: '/main/manager/promociones/activas' },
@@ -69,6 +79,8 @@ export class ManagerPageComponent implements OnInit {
     { label: 'Nueva promoción', route: '/main/manager/promociones/nueva' }
   ];
   selectedVenueId: string | null = null;
+  summaryMonthlyChart!: MonthlyChartData;
+  purchasesMonthlyChart!: MonthlyChartData;
   get visibleForecastPoints(): ForecastSalesPoint[] {
     return visibleChartPoints(
       this.snapshot.forecast.hourlySales,
@@ -140,7 +152,8 @@ export class ManagerPageComponent implements OnInit {
     private readonly insightService: InsightService,
     private readonly dataService: WaiterDataService,
     private readonly venueService: SelectedVenueService,
-    private readonly promotionService: PromotionService
+    private readonly promotionService: PromotionService,
+    private readonly purchasesAnalysisService: PurchasesAnalysisService
   ) {}
 
   ngOnInit(): void {
@@ -148,10 +161,14 @@ export class ManagerPageComponent implements OnInit {
       this.screenTitle = this.router.url.startsWith('/main/manager/promociones/')
         ? 'Promociones'
         : typeof data['title'] === 'string' ? data['title'] : 'Inicio';
-      this.isHome = data['home'] === true;
+      this.isHome = data['home'] === true
+        || this.router.url.endsWith('/analisis/resumen');
+      this.isPurchasesAnalysis = this.router.url.endsWith('/analisis/compras');
       this.updatePromotionTab();
       if (this.isHome) {
         this.refreshDashboard(this.venueService.selectedVenueId);
+      } else if (this.isPurchasesAnalysis) {
+        this.refreshPurchasesChart(this.venueService.selectedVenueId);
       }
     });
     this.products = this.dataService.getProductsSnapshot();
@@ -192,6 +209,8 @@ export class ManagerPageComponent implements OnInit {
         this.selectedVenueId = storeId;
         if (this.isHome) {
           this.refreshDashboard(storeId);
+        } else if (this.isPurchasesAnalysis) {
+          this.refreshPurchasesChart(storeId);
         }
       });
 
@@ -201,6 +220,8 @@ export class ManagerPageComponent implements OnInit {
         this.currentTime.set(new Date());
         if (this.isHome) {
           this.refreshDashboard(this.selectedVenueId);
+        } else if (this.isPurchasesAnalysis) {
+          this.refreshPurchasesChart(this.selectedVenueId);
         }
       });
   }
@@ -232,6 +253,17 @@ export class ManagerPageComponent implements OnInit {
       style: 'currency',
       currency: 'EUR'
     }).format(cents / 100);
+  }
+
+  selectSummaryPeriod(event: Event): void {
+    if (!(event.target instanceof HTMLSelectElement)) {
+      throw new Error('No se pudo leer el periodo del resumen.');
+    }
+    const period: string = event.target.value;
+    if (period !== 'today' && period !== 'month') {
+      throw new Error('El periodo seleccionado para el resumen no es válido.');
+    }
+    this.summaryPeriod = period;
   }
 
   formatPercent(value: number): string {
@@ -480,9 +512,15 @@ export class ManagerPageComponent implements OnInit {
   }
 
   private refreshDashboard(storeId: string | null): void {
-    this.snapshot = this.dashboardService.getSnapshot(storeId);
+    const now: Date = this.currentTime();
+    this.snapshot = this.dashboardService.getSnapshot(storeId, now);
+    this.summaryMonthlyChart = this.dashboardService.getMonthlySummaryChart(storeId, now);
     this.insights = this.insightService.getInsights(this.snapshot);
     this.attentionCount = this.insightService.getAlertCount(this.snapshot);
+  }
+
+  private refreshPurchasesChart(storeId: string | null): void {
+    this.purchasesMonthlyChart = this.purchasesAnalysisService.getMonthlyChart(storeId);
   }
 
   private updatePromotionTab(): void {

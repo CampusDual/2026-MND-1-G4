@@ -41,26 +41,30 @@
     }
   </section>
 
-  <section class="sales-card sales-evolution-card" aria-label="Evolución de ventas">
-    <header class="sales-card-heading">
-      <div>
-        <h3>Evolución de ventas</h3>
-        <p>{{ stats().evolutionTitle }}</p>
-      </div>
-      <span class="sales-total">{{ formatCurrency(stats().salesCents) }}</span>
-    </header>
-    <div class="sales-evolution-chart" role="img"
-      [attr.aria-label]="stats().evolutionTitle + ' del periodo seleccionado'">
-      @for (point of visibleEvolution; track point.label) {
-        <div class="sales-evolution-column" [title]="point.label + ': ' + formatCurrency(point.value)">
-          <div class="sales-evolution-bar-wrap">
-            <span class="sales-evolution-bar" [style.height.%]="point.barPercent"></span>
-          </div>
-          <span class="sales-evolution-label">{{ point.label }}</span>
+  @if (selectedPeriod() === 'month') {
+    <app-monthly-analysis-chart [data]="stats().monthlyChart"></app-monthly-analysis-chart>
+  } @else {
+    <section class="sales-card sales-evolution-card" aria-label="Evolución de ventas">
+      <header class="sales-card-heading">
+        <div>
+          <h3>Evolución de ventas</h3>
+          <p>{{ stats().evolutionTitle }}</p>
         </div>
-      }
-    </div>
-  </section>
+        <span class="sales-total">{{ formatCurrency(stats().salesCents) }}</span>
+      </header>
+      <div class="sales-evolution-chart" role="img"
+        [attr.aria-label]="stats().evolutionTitle + ' del periodo seleccionado'">
+        @for (point of visibleEvolution; track point.label) {
+          <div class="sales-evolution-column" [title]="point.label + ': ' + formatCurrency(point.value)">
+            <div class="sales-evolution-bar-wrap">
+              <span class="sales-evolution-bar" [style.height.%]="point.barPercent"></span>
+            </div>
+            <span class="sales-evolution-label">{{ point.label }}</span>
+          </div>
+        }
+      </div>
+    </section>
+  }
 
   <div class="sales-bottom-grid">
     <section class="sales-card sales-list-card">

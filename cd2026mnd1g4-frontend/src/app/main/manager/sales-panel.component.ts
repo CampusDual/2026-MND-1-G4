@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
 import { SelectedVenueService } from './selected-venue.service';
 import { visibleChartPoints } from './chart-point.util';
+import { MonthlyAnalysisChartComponent } from './monthly-analysis-chart.component';
 import {
   SalesKpiValue,
   SalesPeriod,
@@ -17,7 +18,7 @@ import { WaiterDataService } from '../waiter/waiter-data.service';
 @Component({
   selector: 'app-sales-panel',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, MonthlyAnalysisChartComponent],
   templateUrl: './sales-panel.component.html',
   styleUrl: './sales-panel.component.scss'
 })
@@ -57,7 +58,8 @@ export class SalesPanelComponent implements OnInit {
         range.from,
         range.to,
         this.selectedVenueId(),
-        now
+        now,
+        this.selectedPeriod()
       );
     });
   }

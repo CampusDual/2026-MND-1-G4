@@ -395,6 +395,10 @@
   padding: clamp(0.85rem, 1.5vw, 1.4rem) clamp(1rem, 2vw, 2rem);
 }
 
+.manager-page-host-analysis {
+  overflow: auto;
+}
+
 @media (max-width: 900px) {
   .manager-shell:not(.manager-shell-collapsed) {
     grid-template-columns: minmax(210px, 28vw) minmax(0, 1fr);
